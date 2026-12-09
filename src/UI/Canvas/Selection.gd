@@ -125,7 +125,8 @@ func transform_content_confirm(
 		original_selection_rect.size, transformation_handles.preview_transform
 	)
 	bounds.position -= bounds.position
-	for cel in get_selected_draw_cels():
+	# A pasted image goes only into the selected cels, not into every child of a selected group.
+	for cel in get_selected_draw_cels(not is_pasting):
 		var cel_image := cel.get_image()
 		var src := Image.new()
 		src.copy_from(preview_image)
@@ -175,7 +176,7 @@ func transform_content_cancel(project := Global.current_project) -> void:
 		return
 	project.selection_offset = transformation_handles.pre_transform_selection_offset
 	project.selection_map_changed()
-	for cel in get_selected_draw_cels():
+	for cel in get_selected_draw_cels(not is_pasting):
 		var cel_image := cel.get_image()
 		if !is_pasting and cel.transformed_content:
 			cel_image.blit_rect_mask(
@@ -261,7 +262,7 @@ func get_undo_data(undo_image: bool) -> Dictionary:
 	data["undo_image"] = undo_image
 
 	if undo_image:
-		project.serialize_cel_undo_data(get_selected_draw_cels(), data)
+		project.serialize_cel_undo_data(get_selected_draw_cels(not is_pasting), data)
 	return data
 
 
@@ -274,24 +275,24 @@ func _update_marching_ants() -> void:
 
 # TODO: Change BaseCel to PixelCel if Godot ever fixes issues
 # with typed arrays being cast into other types.
-func get_selected_draw_cels() -> Array[BaseCel]:
+func get_selected_draw_cels(with_group_children := true) -> Array[BaseCel]:
 	var cels: Array[BaseCel] = []
 	var project := Global.current_project
-	for cel_position in get_selected_draw_cel_positions():
+	for cel_position in get_selected_draw_cel_positions(with_group_children):
 		cels.append(project.frames[cel_position.x].cels[cel_position.y])
 	return cels
 
 
 ## Returns the frame (x) and layer (y) indices of the cels whose content the selection changes:
-## the selected cels that can be drawn on and, for a selected group, the cels of its children that
-## can be drawn on, as the move tool moves them.
-func get_selected_draw_cel_positions() -> Array[Vector2i]:
+## the selected cels that can be drawn on and, with [param with_group_children], for a selected
+## group the cels of its children that can be drawn on, as the move tool moves them.
+func get_selected_draw_cel_positions(with_group_children := true) -> Array[Vector2i]:
 	var positions: Array[Vector2i] = []
 	var project := Global.current_project
 	for cel_index in project.selected_cels:
 		var layer := project.layers[cel_index[1]]
 		var layers: Array[BaseLayer] = [layer]
-		if layer is GroupLayer:
+		if layer is GroupLayer and with_group_children:
 			layers = layer.get_children(true)
 		for draw_layer in layers:
 			var cel_position := Vector2i(cel_index[0], draw_layer.index)

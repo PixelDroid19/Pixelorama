@@ -116,7 +116,10 @@ func draw_start(mouse_pos: Vector2i) -> void:
 		and (!_add and !_subtract and !_intersect or quick_copy)
 		and !_ongoing_selection
 	):
-		if not project.layers[project.current_layer].can_layer_get_drawn():
+		var layer := project.layers[project.current_layer]
+		# A group can be moved too, as the move tool moves it: its children move with it.
+		var is_movable_group := layer is GroupLayer and layer.can_layer_be_modified()
+		if not layer.can_layer_get_drawn() and not is_movable_group:
 			return
 		# Move current selection
 		_move = true
