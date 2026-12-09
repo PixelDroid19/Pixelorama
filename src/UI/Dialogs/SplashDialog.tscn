@@ -27,18 +27,6 @@ bg_color = Color(0.6, 0.6, 0.6, 0)
 base_font = ExtResource("5_rbw0r")
 variation_embolden = 0.6
 
-[sub_resource type="LabelSettings" id="LabelSettings_ehexy"]
-font = SubResource("FontVariation_jexkq")
-font_size = 20
-
-[sub_resource type="LabelSettings" id="LabelSettings_rbw0r"]
-line_spacing = 0.0
-font_size = 20
-
-[sub_resource type="LabelSettings" id="LabelSettings_uckow"]
-line_spacing = 0.0
-font = SubResource("FontVariation_jexkq")
-
 [sub_resource type="LabelSettings" id="LabelSettings_32icc"]
 font_size = 12
 
@@ -224,24 +212,27 @@ size_flags_horizontal = 3
 [node name="PlatinumSponsor" type="Label" parent="Contents/MarginContainer/ButtonsPatronsLogos/Info/PatronContainer" unique_id=1305732871]
 custom_minimum_size = Vector2(230, 0)
 layout_mode = 2
+theme_override_fonts/font = SubResource("FontVariation_jexkq")
+theme_override_font_sizes/font_size = 20
 theme_override_styles/normal = SubResource("StyleBoxEmpty_rbw0r")
 text = "Platinum Sponsor:"
-label_settings = SubResource("LabelSettings_ehexy")
 
 [node name="PlatinumSponsor2" type="Label" parent="Contents/MarginContainer/ButtonsPatronsLogos/Info/PatronContainer" unique_id=1248665888]
 custom_minimum_size = Vector2(230, 0)
 layout_mode = 2
+theme_override_constants/line_spacing = 0
+theme_override_font_sizes/font_size = 20
 theme_override_styles/normal = SubResource("StyleBoxEmpty_rbw0r")
 text = "Astropulse
 "
-label_settings = SubResource("LabelSettings_rbw0r")
 
 [node name="PatronsLabel" type="Label" parent="Contents/MarginContainer/ButtonsPatronsLogos/Info/PatronContainer" unique_id=1956038801]
 custom_minimum_size = Vector2(230, 0)
 layout_mode = 2
+theme_override_constants/line_spacing = 0
+theme_override_fonts/font = SubResource("FontVariation_jexkq")
 theme_override_styles/normal = SubResource("StyleBoxEmpty_rbw0r")
 text = "Patrons:"
-label_settings = SubResource("LabelSettings_uckow")
 
 [node name="PatronsLabel2" type="Label" parent="Contents/MarginContainer/ButtonsPatronsLogos/Info/PatronContainer" unique_id=225994837]
 custom_minimum_size = Vector2(230, 0)
