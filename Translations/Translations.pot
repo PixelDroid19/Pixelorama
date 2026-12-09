@@ -2936,6 +2936,12 @@ msgstr ""
 msgid "Edit currently selected palette"
 msgstr ""
 
+msgid "Expand swatches horizontally"
+msgstr ""
+
+msgid "Expand swatches vertically"
+msgstr ""
+
 msgid "Choose a palette"
 msgstr ""
 

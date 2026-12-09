@@ -41,6 +41,7 @@ var expand_swatches_vertically := false:
 			for swatch in swatches:
 				swatch.size_flags_vertical = Control.SIZE_FILL
 
+
 func _ready() -> void:
 	swatch_size = Global.config_cache.get_value("palettes", "swatch_size", DEFAULT_SWATCH_SIZE)
 	Palettes.palette_selected.connect(select_palette)
@@ -87,7 +88,7 @@ func setup_swatches() -> void:
 			swatch.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		if expand_swatches_vertically:
 			swatch.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		
+
 		swatch.index = i
 		init_swatch(swatch)
 		swatch.pressed.connect(_on_palette_swatch_pressed.bind(i))
@@ -234,6 +235,7 @@ func _on_resized() -> void:
 			# No additional columns will be added once swatch amount = columns
 			# so that swatches can fill-expand
 			columns = maxi(1, clampi(size.x / (swatch_size.x + 3), 0, swatches.size()))
+
 
 func _on_palette_swatch_pressed(mouse_button: int, index: int) -> void:
 	var palette_index := convert_grid_index_to_palette_index(index)
