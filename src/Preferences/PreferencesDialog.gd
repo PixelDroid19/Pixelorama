@@ -534,7 +534,7 @@ func add_tabs(changed_language := false) -> void:
 
 	var language_index := content_list.find("Language")
 	list.select(language_index if changed_language else selected_item)
-	autosave_interval.suffix = tr("minute(s)")
+	autosave_interval.format = "%s " + tr("minute(s)").replace("%", "%%")
 
 
 func _on_PreferencesDialog_visibility_changed() -> void:

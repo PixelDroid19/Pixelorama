@@ -50,7 +50,7 @@ mouse_default_cursor_shape = 2
 min_value = 1.0
 max_value = 16384.0
 value = 64.0
-suffix = "px"
+format = "%s px"
 
 [node name="Height" type="Label" parent="VBoxContainer/OptionsContainer" unique_id=1801209190]
 layout_mode = 2
@@ -64,7 +64,7 @@ mouse_default_cursor_shape = 2
 min_value = 1.0
 max_value = 16384.0
 value = 64.0
-suffix = "px"
+format = "%s px"
 
 [node name="OffsetLabel" type="Label" parent="VBoxContainer/OptionsContainer" unique_id=1174524760]
 layout_mode = 2
@@ -85,7 +85,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 mouse_default_cursor_shape = 2
 max_value = 0.0
-suffix = "px"
+format = "%s px"
 
 [node name="YOffsetLabel" type="Label" parent="VBoxContainer/OptionsContainer" unique_id=137262253]
 layout_mode = 2
@@ -97,7 +97,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 mouse_default_cursor_shape = 2
 max_value = 0.0
-suffix = "px"
+format = "%s px"
 
 [node name="CenterButton" type="Button" parent="VBoxContainer/OptionsContainer" unique_id=756794357]
 layout_mode = 2

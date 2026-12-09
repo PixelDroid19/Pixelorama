@@ -302,20 +302,13 @@ func _project_switched() -> void:
 # Taken from
 # https://github.com/godotengine/godot/blob/master/editor/settings/editor_settings.cpp#L1801
 func _get_auto_display_scale() -> float:
-	if OS.get_name() == "macOS" or OS.get_name() == "Android":
-		return DisplayServer.screen_get_max_scale()
-
-	var dpi := DisplayServer.screen_get_dpi()
-	var smallest_dimension := mini(
-		DisplayServer.screen_get_size().x, DisplayServer.screen_get_size().y
-	)
-	if dpi >= 192 && smallest_dimension >= 1400:
-		return 2.0  # hiDPI display.
-	elif smallest_dimension >= 1700:
-		return 1.5  # Likely a hiDPI display, but we aren't certain due to the returned DPI.
-	# TODO: Return 0.75 if smallest_dimension <= 800, once we make icons looks good
-	# when scaled to non-integer display scale values. Might need SVGs.
-	return 1.0
+	if DisplayServer.get_name() == "Wayland":
+		var main_window_scale := DisplayServer.screen_get_scale(DisplayServer.SCREEN_OF_MAIN_WINDOW)
+		var is_fractional := main_window_scale != floorf(main_window_scale)
+		if DisplayServer.get_screen_count() == 1 or is_fractional:
+			# Only the main window's screen reports an exact fractional scale on Wayland.
+			return main_window_scale
+	return DisplayServer.screen_get_max_scale()
 
 
 func _handle_layout_files() -> void:

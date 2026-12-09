@@ -111,7 +111,7 @@ mouse_default_cursor_shape = 2
 min_value = 1.0
 max_value = 16384.0
 value = 64.0
-suffix = "px"
+format = "%s px"
 
 [node name="HeightLabel" type="Label" parent="VBoxContainer/SizeContainer/SizeOptions/WidthHeightContainer/SizeContainer" unique_id=1442112056]
 custom_minimum_size = Vector2(100, 0)
@@ -126,7 +126,7 @@ mouse_default_cursor_shape = 2
 min_value = 1.0
 max_value = 16384.0
 value = 64.0
-suffix = "px"
+format = "%s px"
 
 [node name="RatioGuides" type="NinePatchRect" parent="VBoxContainer/SizeContainer/SizeOptions/WidthHeightContainer" unique_id=1023365872 groups=["UIButtons"]]
 custom_minimum_size = Vector2(9, 0)

@@ -34,7 +34,7 @@ min_value = 0.05
 step = 0.05
 value = 1.0
 allow_greater = true
-suffix = "x"
+format = "%s x"
 
 [node name="UserDataLabel" type="Label" parent="GridContainer" unique_id=294303177]
 layout_mode = 2
