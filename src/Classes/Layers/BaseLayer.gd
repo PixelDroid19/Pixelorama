@@ -79,6 +79,10 @@ var ui_color := Color(0, 0, 0, 0):
 var use_cel_image_for_effects := false
 
 var text_server := TextServerManager.get_primary_interface()
+## Results of [method get_effect_displaced_rect], keyed by pixel position. They stay valid as long
+## as [member _displaced_rect_cache_key] does not change.
+var _displaced_rect_cache := {}
+var _displaced_rect_cache_key := 0
 
 
 func _init(_project: Project, _name := "") -> void:
@@ -319,6 +323,70 @@ func display_effects(cel: BaseCel, animate_params := true, image_override: Image
 	return image
 
 
+## Returns where the pixel at [param pos] ends up after the effects of this layer, and of its
+## pass-through ancestors, are applied. Returns an empty [Rect2i] if the effects don't move it,
+## or if they change its color, as the pixel can't be followed then.
+## Each new result runs every effect on a canvas-sized image, so results are cached.
+func get_effect_displaced_rect(cel: BaseCel, pos: Vector2i) -> Rect2i:
+	if not Rect2i(Vector2i.ZERO, project.size).has_point(pos):
+		return Rect2i()
+	var frame_index := project.frames.find(cel.get_frame(project))
+	var active_effects := _get_active_effects_with_params(frame_index)
+	if active_effects.is_empty():
+		return Rect2i()
+	var cache_key := [cel.get_instance_id(), frame_index, project.size, active_effects].hash()
+	if cache_key != _displaced_rect_cache_key or _displaced_rect_cache.size() > 64:
+		_displaced_rect_cache.clear()
+		_displaced_rect_cache_key = cache_key
+	if not _displaced_rect_cache.has(pos):
+		_displaced_rect_cache[pos] = _compute_effect_displaced_rect(cel, pos)
+	return _displaced_rect_cache[pos]
+
+
+## Returns the enabled effects that [method display_effects] applies, each paired with its
+## parameters at [param frame_index].
+func _get_active_effects_with_params(frame_index: int) -> Array:
+	var active_effects := []
+	if not effects_enabled:
+		return active_effects
+	for effect in effects:
+		if effect.enabled and is_instance_valid(effect.shader):
+			active_effects.append([effect.shader, effect.get_params(frame_index)])
+	for ancestor in get_ancestors():
+		if ancestor.blend_mode != BlendModes.PASS_THROUGH:
+			break
+		if not ancestor.effects_enabled:
+			continue
+		for effect in ancestor.effects:
+			if effect.enabled:
+				active_effects.append([effect.shader, effect.get_params(frame_index)])
+	return active_effects
+
+
+func _compute_effect_displaced_rect(cel: BaseCel, pos: Vector2i) -> Rect2i:
+	# An unusual opaque color, so that it can be told apart from what the effects produce.
+	var probe_bytes := PackedByteArray([1, 254, 3, 255])
+	var probe := Image.create_from_data(1, 1, false, Image.FORMAT_RGBA8, probe_bytes)
+	var probe_image := Image.create_empty(project.size.x, project.size.y, false, Image.FORMAT_RGBA8)
+	probe_image.set_pixelv(pos, probe.get_pixel(0, 0))
+	var result := display_effects(cel, true, probe_image)
+	if result.get_format() != Image.FORMAT_RGBA8:
+		result.convert(Image.FORMAT_RGBA8)
+	var pixels := result.get_data().to_int32_array()
+	var probe_value := probe_bytes.to_int32_array()[0]
+	var width := result.get_width()
+	var rect := Rect2i()
+	var i := pixels.find(probe_value)
+	while i != -1:
+		@warning_ignore("integer_division")
+		var pixel_rect := Rect2i(i % width, i / width, 1, 1)
+		rect = pixel_rect if not rect.has_area() else rect.merge(pixel_rect)
+		i = pixels.find(probe_value, i + 1)
+	if rect == Rect2i(pos, Vector2i.ONE):
+		return Rect2i()
+	return rect
+
+
 func add_effect(effect: LayerEffect, effect_position := -1) -> void:
 	if effect_position == -1:
 		effects.append(effect)
@@ -335,67 +403,6 @@ func remove_effect(effect: LayerEffect) -> void:
 func move_effect(layer_effect: LayerEffect, effect_position: int) -> void:
 	remove_effect(layer_effect)
 	add_effect(layer_effect, effect_position)
-
-
-func get_effect_point_position(cel: BaseCel, mouse_pos: Vector2i) -> Rect2i:
-	var test_color := Color(0.2, 0.2, 0.2, 0.2)  # Use a unique enough color
-	if not Rect2i(Vector2i.ZERO, project.size).has_point(mouse_pos):
-		return Rect2i()
-	if effects.is_empty():
-		var is_ignoring := true
-		for ancestor in get_ancestors():
-			if ancestor.blend_mode != BlendModes.PASS_THROUGH:
-				break
-			if not ancestor.effects_enabled:
-				continue
-			if ancestor.effects:
-				for effect in ancestor.effects:
-					if effect.enabled:
-						is_ignoring = false
-		if is_ignoring:
-			return Rect2i()
-	var image := project.new_empty_image()
-	image.set_pixelv(mouse_pos, test_color)
-	if not effects_enabled or image.get_used_rect().size == Vector2i.ZERO:
-		return Rect2i()
-	var image_size := image.get_size()
-	var frame := cel.get_frame(project)
-	var frame_index := project.frames.find(frame)
-	for effect in effects:
-		if not effect.enabled or not is_instance_valid(effect.shader):
-			continue
-		var interpol_params := effect.get_params(frame_index)
-		interpol_params["PXO_time"] = frame.position_in_seconds(project)
-		interpol_params["PXO_frame_index"] = frame_index
-		interpol_params["PXO_layer_index"] = index
-		var shader_image_effect := ShaderImageEffect.new()
-		## NOTE: we can optionally optimize code here as well
-		shader_image_effect.generate_image(image, effect.shader, interpol_params, image_size)
-	# Inherit effects from the parents, if their blend mode is set to pass through
-	for ancestor in get_ancestors():
-		if ancestor.blend_mode != BlendModes.PASS_THROUGH:
-			break
-		if not ancestor.effects_enabled:
-			continue
-		for effect in ancestor.effects:
-			if not effect.enabled:
-				continue
-			var interpol_params := effect.get_params(frame_index)
-			interpol_params["PXO_time"] = frame.position_in_seconds(project)
-			interpol_params["PXO_frame_index"] = frame_index
-			interpol_params["PXO_layer_index"] = index
-			var shader_image_effect := ShaderImageEffect.new()
-			shader_image_effect.generate_image(image, effect.shader, interpol_params, image_size)
-	var rect := image.get_used_rect()
-	# erase new pixels added by previous blends
-	for x in rect.size.x:
-		for y in rect.size.y:
-			if image.get_pixelv(rect.position + Vector2i(x, y)) != test_color:
-				image.set_pixelv(rect.position + Vector2i(x, y), Color(0, 0, 0, 0))
-	rect = image.get_used_rect()
-	if rect == Rect2i(mouse_pos, Vector2.ONE):
-		rect = Rect2i()
-	return rect
 
 
 ## Returns the final color of the layer button,
