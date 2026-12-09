@@ -86,6 +86,9 @@ class ThemeVariation:
 
 func _ready() -> void:
 	DisplayServer.set_system_theme_change_callback(_on_set_system_theme_changed)
+	# Tool options and dialogs are created after the theme is applied,
+	# so their icons are tinted when they enter the tree.
+	get_tree().node_added.connect(_on_node_added)
 	system_theme_index = themes.find(system_theme)
 	var theme_id: int = Global.config_cache.get_value("preferences", "theme_preset_index", 0)
 	## Wait so that extensions are loaded
@@ -148,12 +151,24 @@ func apply_theme(base_theme_var: ThemeVariation) -> void:
 	theme.set_font_size("font_size", "HeaderSmall", Global.font_size + 2)
 	var icon_color := theme.get_color("modulate_color", "Icons")
 	Global.modulate_icon_color = icon_color
+	theme.set_icon(&"close", &"TabBar", _tinted_tab_close_icon(icon_color))
 
 	Global.control.theme = theme
 	change_clear_color()
 	change_icon_colors()
 	Global.config_cache.save(Global.CONFIG_PATH)
 	theme_switched.emit()
+
+
+## Tabs draw their close icon without the theme's icon colors, so the icon itself is tinted,
+## otherwise it stays white and disappears on light themes.
+func _tinted_tab_close_icon(color: Color) -> ImageTexture:
+	var image := ThemeDB.get_default_theme().get_icon(&"close", &"TabBar").get_image()
+	image.convert(Image.FORMAT_RGBA8)
+	for y in image.get_height():
+		for x in image.get_width():
+			image.set_pixel(x, y, image.get_pixel(x, y) * color)
+	return ImageTexture.create_from_image(image)
 
 
 func change_clear_color() -> void:
@@ -170,22 +185,31 @@ func change_clear_color() -> void:
 
 func change_icon_colors() -> void:
 	for node in get_tree().get_nodes_in_group(&"UIButtons"):
-		if node is TextureRect or node is Sprite2D or node is NinePatchRect:
-			node.modulate = Global.modulate_icon_color
-		elif node is TextureButton:
-			node.modulate = Global.modulate_icon_color
-			if node.disabled and not node is RestoreDefaultButton:
-				node.modulate.a = 0.5
-		elif node is Button:
-			var texture: TextureRect
-			for child in node.get_children():
-				if child is TextureRect and child.name != "Background":
-					texture = child
-					break
-			if is_instance_valid(texture):
-				texture.modulate = Global.modulate_icon_color
-				if node.disabled:
-					texture.modulate.a = 0.5
+		_tint_icon(node)
+
+
+func _on_node_added(node: Node) -> void:
+	if node.is_in_group(&"UIButtons"):
+		_tint_icon(node)
+
+
+func _tint_icon(node: Node) -> void:
+	if node is TextureRect or node is Sprite2D or node is NinePatchRect:
+		node.modulate = Global.modulate_icon_color
+	elif node is TextureButton:
+		node.modulate = Global.modulate_icon_color
+		if node.disabled and not node is RestoreDefaultButton:
+			node.modulate.a = 0.5
+	elif node is Button:
+		var texture: TextureRect
+		for child in node.get_children():
+			if child is TextureRect and child.name != "Background":
+				texture = child
+				break
+		if is_instance_valid(texture):
+			texture.modulate = Global.modulate_icon_color
+			if node.disabled:
+				texture.modulate.a = 0.5
 
 
 func get_font() -> Font:

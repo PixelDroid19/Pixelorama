@@ -8,8 +8,6 @@ static var theme_properties: Dictionary[String, Array] = {
 		ThemeProperty.new(&"hover", &"CelButton", Theme.DATA_TYPE_STYLEBOX, true),
 		ThemeProperty.new(&"guide", &"CelButton", Theme.DATA_TYPE_STYLEBOX, true),
 		ThemeProperty.new(&"panel", &"Panel", Theme.DATA_TYPE_STYLEBOX),
-		ThemeProperty.new(&"disabled", &"Button", Theme.DATA_TYPE_STYLEBOX),
-		ThemeProperty.new(&"normal", &"Button", Theme.DATA_TYPE_STYLEBOX),
 		ThemeProperty.new(&"pressed", &"Button", Theme.DATA_TYPE_STYLEBOX),
 		ThemeProperty.new(&"panel", &"FoldableContainer", Theme.DATA_TYPE_STYLEBOX),
 		ThemeProperty.new(&"title_panel", &"FoldableContainer", Theme.DATA_TYPE_STYLEBOX),
@@ -66,7 +64,10 @@ static var theme_properties: Dictionary[String, Array] = {
 			&"grabber_highlight", &"VScrollBar", Theme.DATA_TYPE_STYLEBOX, false, _lighten.bind(0.3)
 		),
 		ThemeProperty.new(&"progress_color", &"ValueSlider"),
-		ThemeProperty.new(&"hover", &"Button", Theme.DATA_TYPE_STYLEBOX, false, _halve_alpha),
+		# Buttons are raised: a half transparent overlay of the surface they sit on.
+		ThemeProperty.new(&"disabled", &"Button", Theme.DATA_TYPE_STYLEBOX, false, _halve_alpha),
+		ThemeProperty.new(&"normal", &"Button", Theme.DATA_TYPE_STYLEBOX, false, _halve_alpha),
+		ThemeProperty.new(&"hover", &"Button", Theme.DATA_TYPE_STYLEBOX),
 		ThemeProperty.new(&"hover", &"CheckBox", Theme.DATA_TYPE_STYLEBOX, false, _halve_alpha),
 		ThemeProperty.new(&"hover", &"CheckButton", Theme.DATA_TYPE_STYLEBOX, false, _halve_alpha),
 		ThemeProperty.new(&"hover", &"CelButton", Theme.DATA_TYPE_STYLEBOX, false, _halve_alpha),
