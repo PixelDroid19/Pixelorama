@@ -28,6 +28,8 @@ var current_layer: BaseLayer:
 var layer_element_tree_vscrollbar: VScrollBar
 ## Keeps track of all categories if they are collapsed. It doesn't matter if they exist or not
 var collapsed_track_names: PackedStringArray
+## The keyframe whose menu opened the randomize dialog.
+var _keyframe_to_randomize := -1
 
 @onready
 var keyframe_timeline_frame_display: KeyframeTimelineFrameDisplay = %KeyframeTimelineFrameDisplay
@@ -35,12 +37,15 @@ var keyframe_timeline_frame_display: KeyframeTimelineFrameDisplay = %KeyframeTim
 @onready var layer_element_tree: Tree = %LayerElementTree
 @onready var track_container: VBoxContainer = %TrackContainer
 @onready var keyframe_timeline_cursor: Control = %KeyframeTimelineCursor
+@onready var randomize_dialog: ConfirmationDialog = %RandomizeDialog
+@onready var randomize_spread_slider: ValueSlider = %SpreadMagnitude
 
 
 func _ready() -> void:
 	Global.project_about_to_switch.connect(_on_project_about_to_switch)
 	Global.project_switched.connect(_on_project_switched)
 	Global.cel_switched.connect(_on_cel_switched)
+	randomize_dialog.confirmed.connect(_on_randomize_dialog_confirmed)
 	for child in layer_element_tree.get_children(true):
 		if child is VScrollBar:
 			layer_element_tree_vscrollbar = child
@@ -255,6 +260,7 @@ func _create_keyframe_button(
 	key_button.pressed.connect(_on_keyframe_pressed.bind(key_button))
 	key_button.updated_position.connect(update_keyframe_positions)
 	key_button.deleted.connect(_on_keyframe_deleted)
+	key_button.randomize_requested.connect(_on_keyframe_randomize_requested)
 	return key_button
 
 
@@ -372,6 +378,112 @@ func _on_keyframe_deleted(keyframe_id := -1) -> void:
 		undo_redo.add_undo_method(
 			anim_obj.set_keyframe_data.bind(param_name, frame_index, old_dict)
 		)
+	undo_redo.add_do_method(Global.undo_or_redo.bind(false))
+	undo_redo.add_undo_method(Global.undo_or_redo.bind(true))
+	undo_redo.commit_action()
+
+
+static func is_randomizable(value: Variant) -> bool:
+	return (
+		typeof(value)
+		in [
+			TYPE_INT,
+			TYPE_FLOAT,
+			TYPE_VECTOR2,
+			TYPE_VECTOR2I,
+			TYPE_VECTOR3,
+			TYPE_VECTOR3I,
+			TYPE_COLOR,
+			TYPE_BASIS
+		]
+	)
+
+
+## Returns [param value] moved by a random amount between -[param spread] and [param spread]
+## in each of its components. Integer components move by whole numbers, and color channels
+## wrap around between 0 and 1.
+static func get_randomized_value(value: Variant, spread: float) -> Variant:
+	var int_spread := roundi(spread)
+	match typeof(value):
+		TYPE_INT:
+			return value + randi_range(-int_spread, int_spread)
+		TYPE_FLOAT:
+			return value + randf_range(-spread, spread)
+		TYPE_VECTOR2:
+			return value + Vector2(randf_range(-spread, spread), randf_range(-spread, spread))
+		TYPE_VECTOR2I:
+			var random_offset := Vector2i(
+				randi_range(-int_spread, int_spread), randi_range(-int_spread, int_spread)
+			)
+			return value + random_offset
+		TYPE_VECTOR3:
+			var random_offset := Vector3(
+				randf_range(-spread, spread),
+				randf_range(-spread, spread),
+				randf_range(-spread, spread)
+			)
+			return value + random_offset
+		TYPE_VECTOR3I:
+			var random_offset := Vector3i(
+				randi_range(-int_spread, int_spread),
+				randi_range(-int_spread, int_spread),
+				randi_range(-int_spread, int_spread)
+			)
+			return value + random_offset
+		TYPE_BASIS:
+			var columns: Array[Vector3] = [value.x, value.y, value.z]
+			for i in columns.size():
+				columns[i] += Vector3(
+					randi_range(-int_spread, int_spread),
+					randi_range(-int_spread, int_spread),
+					randi_range(-int_spread, int_spread)
+				)
+			return Basis(columns[0], columns[1], columns[2])
+		TYPE_COLOR:
+			return Color(
+				wrapf(value.r + randf_range(-spread, spread), 0, 1),
+				wrapf(value.g + randf_range(-spread, spread), 0, 1),
+				wrapf(value.b + randf_range(-spread, spread), 0, 1),
+				wrapf(value.a + randf_range(-spread, spread), 0, 1)
+			)
+	return value
+
+
+func _on_keyframe_randomize_requested(keyframe_id: int) -> void:
+	_keyframe_to_randomize = keyframe_id
+	randomize_dialog.popup_centered_clamped()
+
+
+func _on_randomize_dialog_confirmed() -> void:
+	randomize_keyframe_values(randomize_spread_slider.value, _keyframe_to_randomize)
+
+
+## Randomizes the value of the selected keyframes, or only of the keyframe with
+## [param keyframe_id] if it is not selected. See [method get_randomized_value].
+func randomize_keyframe_values(spread: float, keyframe_id := -1) -> void:
+	var keyframe_buttons: Array[KeyframeButton]
+	if keyframe_id == -1 or keyframe_id in selected_keyframes:
+		keyframe_buttons = get_selected_keyframe_buttons()
+	else:
+		# If the keyframe we are randomizing is not selected, find it.
+		for kfb: KeyframeButton in Global.get_tree().get_nodes_in_group(&"KeyframeButtons"):
+			if kfb.keyframe_id == keyframe_id:
+				keyframe_buttons = [kfb]
+				break
+	if keyframe_buttons.is_empty():
+		return
+	var undo_redo := Global.current_project.undo_redo
+	undo_redo.create_action("Randomize keyframe value")
+	for key_button in keyframe_buttons:
+		var dict := key_button.dict
+		var param_name := key_button.param_name
+		var frame_index := key_button.frame_index
+		var old_value = dict[param_name][frame_index]["value"]
+		if not is_randomizable(old_value):
+			continue
+		var new_value = get_randomized_value(old_value, spread)
+		undo_redo.add_do_method(func(): dict[param_name][frame_index]["value"] = new_value)
+		undo_redo.add_undo_method(func(): dict[param_name][frame_index]["value"] = old_value)
 	undo_redo.add_do_method(Global.undo_or_redo.bind(false))
 	undo_redo.add_undo_method(Global.undo_or_redo.bind(true))
 	undo_redo.commit_action()

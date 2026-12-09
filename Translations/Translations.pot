@@ -3949,6 +3949,22 @@ msgstr ""
 msgid "Delete keyframes"
 msgstr ""
 
+#. An option in the right-click menu of a keyframe in the keyframe timeline. It opens a dialog that adds a random amount to the value of the selected keyframes.
+msgid "Randomize value"
+msgstr ""
+
+#. The title of the dialog that adds a random amount to the value of the selected keyframes.
+msgid "Randomize values"
+msgstr ""
+
+#. Found in the dialog that randomizes keyframe values. The largest amount a value can move up or down.
+msgid "Spread:"
+msgstr ""
+
+#. The name of the undo/redo action that randomizes the value of keyframes.
+msgid "Randomize keyframe value"
+msgstr ""
+
 #. Used to turn images into a singular color
 msgid "Monochrome"
 msgstr ""

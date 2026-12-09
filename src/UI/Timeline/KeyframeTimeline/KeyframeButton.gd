@@ -3,6 +3,7 @@ extends TextureButton
 
 signal updated_position
 signal deleted(id: int)
+signal randomize_requested(id: int)
 
 const KEYFRAME_ICON := preload("uid://yhha3l44svgs")
 const KEYFRAME_SELECTED_ICON := preload("uid://dtx6hygsgoifb")
@@ -83,9 +84,11 @@ func _on_gui_input(event: InputEvent) -> void:
 
 func create_popup_menu(pos: Vector2) -> void:
 	var popup_menu := PopupMenu.new()
-	popup_menu.add_item("Delete keyframe")
+	popup_menu.add_item("Delete keyframe", 0)
 
 	var value = dict[param_name][frame_index]["value"]
+	if KeyframeTimeline.is_randomizable(value):
+		popup_menu.add_item("Randomize value", 1)
 	if AnimatableObject.is_interpolatable_type(value):
 		var trans_type = dict[param_name][frame_index]["trans"]
 		var ease_type = dict[param_name][frame_index]["ease"]
@@ -132,3 +135,5 @@ func create_popup_menu(pos: Vector2) -> void:
 func _on_popup_menu_id_pressed(id: int) -> void:
 	if id == 0:
 		deleted.emit(keyframe_id)
+	elif id == 1:
+		randomize_requested.emit(keyframe_id)
