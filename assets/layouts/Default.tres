@@ -100,7 +100,7 @@ names = PackedStringArray("Global Tool Options")
 [sub_resource type="Resource" id="Resource_kmey0"]
 resource_name = "Tabs"
 script = ExtResource("1_jxh43")
-names = PackedStringArray("Color Picker", "Reference Images")
+names = PackedStringArray("Color Picker", "Reference Images", "Reference Viewer")
 
 [sub_resource type="Resource" id="Resource_1tm61"]
 resource_name = "Split"
@@ -179,6 +179,7 @@ hidden_tabs = {
 "Color Picker Sliders": true,
 "Perspective Editor": true,
 "Recorder": true,
+"Reference Viewer": true,
 "Second Canvas": true,
 "Tiles": true
 }

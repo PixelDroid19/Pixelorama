@@ -26,6 +26,7 @@
 [ext_resource type="Script" uid="uid://bfi1mm158ge5l" path="res://addons/dockable_container/dockable_container.gd" id="35"]
 [ext_resource type="Script" uid="uid://da67x3ua6ietw" path="res://addons/dockable_container/layout_panel.gd" id="36"]
 [ext_resource type="Script" uid="uid://bssab6bm6lntw" path="res://src/UI/UI.gd" id="37"]
+[ext_resource type="PackedScene" path="res://src/UI/ReferenceViewer/ReferenceViewer.tscn" id="38_rview"]
 
 [sub_resource type="Resource" id="Resource_xnnnd"]
 resource_name = "Tabs"
@@ -383,6 +384,10 @@ visible = false
 layout_mode = 2
 
 [node name="Recorder" parent="DockableContainer" unique_id=184365863 instance=ExtResource("13")]
+visible = false
+layout_mode = 2
+
+[node name="Reference Viewer" parent="DockableContainer" instance=ExtResource("38_rview")]
 visible = false
 layout_mode = 2
 
