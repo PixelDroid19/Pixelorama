@@ -1025,6 +1025,10 @@ msgstr ""
 msgid "Black (OLED)"
 msgstr ""
 
+#. A theme with black as its main color and white as its accent color.
+msgid "Black and white"
+msgstr ""
+
 #. A theme. "System" refers to the Operating System.
 msgid "System"
 msgstr ""

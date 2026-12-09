@@ -192,6 +192,7 @@ var current_project_index := 0:
 var default_layouts: Array[DockableLayout] = [
 	preload("res://assets/layouts/Default.tres"),
 	preload("res://assets/layouts/Tallscreen.tres"),
+	preload("res://assets/layouts/MiniHorizontalScreenWithAllTools.tres"),
 ]
 var layouts: Array[DockableLayout] = []
 var loaded_fonts: Array[Font] = [

@@ -13,7 +13,7 @@ current_tab = 0
 [sub_resource type="Resource" id="Resource_6x0gc"]
 resource_name = "Tabs"
 script = ExtResource("1")
-names = PackedStringArray("Palettes", "Color Picker", "Tiles", "3D Object Tree", "Reference Images", "Left Tool Options", "Right Tool Options", "Second Canvas", "Canvas Preview", "Ceramic")
+names = PackedStringArray("Palettes", "Color Picker", "Tiles", "3D Object Tree", "Reference Images", "Left Tool Options", "Right Tool Options", "Second Canvas", "Canvas Preview", "Layer FX")
 current_tab = 0
 
 [sub_resource type="Resource" id="Resource_poj22"]
@@ -43,8 +43,7 @@ resource_name = "Mini Screen"
 script = ExtResource("3")
 root = SubResource("Resource_guryd")
 hidden_tabs = {
-"Color Picker Sliders": true,
-"PBR Preview": true
+"Color Picker Sliders": true
 }
 windows = {}
 save_on_change = true
