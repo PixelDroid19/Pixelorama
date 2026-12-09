@@ -312,9 +312,10 @@ func test_clipping_masks_skip_it(
 		["ingroupnoref", true],
 		["groupclip", false],
 		["groupclip", true],
-		# Not with a Normal group: the canvas clips the mask above that group to the reference in
-		# it too, since the group's image shows the reference, while the export does not.
 		["ptrefin", false],
+		["ptrefin", true],
+		["nestedref", false],
+		["nestedref", true],
 		["nestedpt", false],
 		["nestedpt", true],
 		["ptclipgroup", false],
@@ -443,6 +444,13 @@ func _build_clipping_case(layer_case: String) -> BaseLayer:
 			clip = await Fixture.add_layer(
 				project, PixelLayer.new(project, "clip"), above_inner, outer
 			)
+		"nestedref":
+			# The reference is beside the art in a group, inside a Normal group with the mask.
+			var outer := await Fixture.add_layer(project, GroupLayer.new(project, "outer"), 1)
+			outer.blend_mode = BaseLayer.BlendModes.NORMAL
+			var inner := await _add_group_with_art(1, outer)
+			await Fixture.add_layer(project, Fixture.red_reference(project), 2, inner)
+			clip = await Fixture.add_layer(project, PixelLayer.new(project, "clip"), 4, outer)
 		"ptclipgroup":
 			await _add_group_with_art(1)
 			var masks := GroupLayer.new(project, "clip group")

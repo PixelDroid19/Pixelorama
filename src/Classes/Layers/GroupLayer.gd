@@ -193,6 +193,18 @@ func _blend_child_group(
 			DrawingAlgos.set_layer_metadata_image(
 				layer, cel, metadata_image, i, true, animate_params
 			)
+			if show_references and layer.needs_image_without_references():
+				# Not drawn, only clipped to by the clipping mask above the group, which clips to
+				# the art and not to the reference layers, as in the export.
+				new_i += 1
+				metadata_image.crop(metadata_image.get_width() + 1, metadata_image.get_height())
+				var clipping_base := (layer as GroupLayer).blend_children(frame, true, true)
+				textures.append(clipping_base)
+				_cache_texture_data.append(clipping_base.get_data())
+				DrawingAlgos.set_layer_metadata_image(
+					layer, cel, metadata_image, new_i, true, animate_params
+				)
+				metadata_image.set_pixel(new_i, 1, Color())  # No opacity, so it is not drawn.
 		new_i += 1
 	return new_i
 
@@ -237,8 +249,19 @@ func is_blender() -> bool:
 ## children one by one and has no image of its own, so its children are only blended into one
 ## for the clipping mask to clip to.
 func needs_image_for_clipping() -> bool:
-	if is_blender():
-		return false
+	return not is_blender() and _is_clipped_to()
+
+
+## Returns [code]true[/code] when the group blends its children, a visible reference layer is
+## among them, and the next layer above it is a clipping mask. As in the export, that mask clips to
+## the art of the group, so it gets the image of the group without the references to clip to.
+func needs_image_without_references() -> bool:
+	return is_blender() and _has_visible_reference_layers() and _is_clipped_to()
+
+
+## Returns [code]true[/code] when the next layer above the group in its parent, leaving reference
+## layers aside, is a clipping mask.
+func _is_clipped_to() -> bool:
 	for i in range(index + 1, project.layers.size()):
 		var layer := project.layers[i]
 		if layer == parent:
@@ -246,4 +269,11 @@ func needs_image_for_clipping() -> bool:
 		if layer.parent != parent or layer is ReferenceLayer:
 			continue
 		return layer.clipping_mask
+	return false
+
+
+func _has_visible_reference_layers() -> bool:
+	for child in get_children(true):
+		if child is ReferenceLayer and child.is_visible_in_hierarchy():
+			return true
 	return false

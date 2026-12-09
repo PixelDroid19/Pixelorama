@@ -131,9 +131,11 @@ static func get_canvas_cel_image(
 		image.copy_from((layer as ReferenceLayer).get_canvas_image())
 	elif layer.is_blender() or layer.needs_image_for_clipping():
 		# The image of a pass through group is never drawn, only clipped to, so as in the
-		# export it leaves the reference layers out.
+		# export it leaves the reference layers out. So does the image of a group that is drawn
+		# with its reference layers from another slot, see get_references_slot().
+		var show_references := layer.is_blender() and get_references_slot(project, layer) == -1
 		var blended: Image = layer.blend_children(
-			frame, false, Global.display_layer_effects, layer.is_blender()
+			frame, false, Global.display_layer_effects, show_references
 		)
 		image.copy_from(blended)
 	else:
@@ -144,6 +146,27 @@ static func get_canvas_cel_image(
 				image.copy_from(project.crop_image_to_project_size(image, cel.offset))
 		else:
 			image.copy_from(project.crop_image_to_project_size(cel.get_image(), cel.offset))
+
+
+## Returns the slot, in [member Project.ordered_layers], that draws [param layer] with the
+## reference layers in it, or -1. A clipping mask above a Normal group clips to the art of the
+## group, as in the export, and not to the reference layers that the canvas shows in it. So the
+## slot of such a group holds its image without the references, which is not drawn and is only
+## there for the mask, and the group is drawn from the slot of its top child, which the group
+## blends and so is never drawn itself. When cel z-indices put another layer right below the
+## group, the group is drawn from its own slot and the mask clips to the references too.
+static func get_references_slot(project: Project, layer: BaseLayer) -> int:
+	if layer.is_blended_by_ancestor() or not layer.needs_image_without_references():
+		return -1
+	var slot := project.ordered_layers.find(layer.index) - 1
+	if slot < 0 or layer not in project.layers[project.ordered_layers[slot]].get_ancestors():
+		return -1
+	return slot
+
+
+## The image of a group with the reference layers in it, as the canvas shows it.
+static func get_image_with_references(layer: BaseLayer, frame: Frame) -> Image:
+	return layer.blend_children(frame, false, Global.display_layer_effects, true)
 
 
 func update_texture(
@@ -200,6 +223,13 @@ func draw_layers(force_recreate := false) -> void:
 			textures[ordered_index] = cel_image
 
 		layer_texture_array.create_from_images(textures)
+		# A group drawn from the slot of its top child goes there once every slot exists.
+		var frame := project.frames[project.current_frame]
+		for layer in project.layers:
+			var references_slot := get_references_slot(project, layer)
+			if references_slot != -1:
+				var with_references := get_image_with_references(layer, frame)
+				layer_texture_array.update_layer(with_references, references_slot)
 		layer_metadata_texture.set_image(layer_metadata_image)
 	else:  # Update the TextureArray
 		if layer_texture_array.get_layers() > 0:
@@ -257,6 +287,16 @@ func _update_texture_array_layer(
 	get_canvas_cel_image(cel, layer, cel_image, frame)
 	if layer.is_blended_by_ancestor():
 		include = false
+	var references_slot := get_references_slot(project, layer)
+	if references_slot != -1:
+		# Drawn from that slot, while its own slot is only clipped to.
+		include = false
+		if update_layer:
+			var with_references := get_image_with_references(layer, frame)
+			layer_texture_array.update_layer(with_references, references_slot)
+		DrawingAlgos.set_layer_metadata_image(
+			layer, cel, layer_metadata_image, references_slot, true, false
+		)
 	if update_layer:
 		layer_texture_array.update_layer(cel_image, ordered_index)
 	DrawingAlgos.set_layer_metadata_image(

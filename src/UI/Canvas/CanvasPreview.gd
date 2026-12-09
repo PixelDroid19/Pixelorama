@@ -85,6 +85,12 @@ func _draw_layers() -> void:
 		textures.append(cel_image)
 		# A layer that its group blends is already in the image of the group.
 		var include := not layer.is_blended_by_ancestor()
+		var references_slot := Canvas.get_references_slot(project, layer)
+		if references_slot != -1:
+			# As in the canvas, the group is drawn from that slot with its reference layers.
+			include = false
+			textures[references_slot] = Canvas.get_image_with_references(layer, frame)
+			DrawingAlgos.set_layer_metadata_image(layer, cel, metadata_image, references_slot, true)
 		DrawingAlgos.set_layer_metadata_image(layer, cel, metadata_image, i, include)
 	project.ordered_layers = previous_ordered_layers
 	var texture_array := Texture2DArray.new()

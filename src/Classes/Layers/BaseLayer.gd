@@ -551,3 +551,9 @@ func is_blender() -> bool:
 ## clipped to by the clipping mask above it. See [method GroupLayer.needs_image_for_clipping].
 func needs_image_for_clipping() -> bool:
 	return false
+
+
+## Returns [code]true[/code] if a clipping mask clips to the image of the layer without the
+## reference layers in it. See [method GroupLayer.needs_image_without_references].
+func needs_image_without_references() -> bool:
+	return false

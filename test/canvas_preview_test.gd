@@ -56,6 +56,12 @@ const EXPECTED := {
 		"shown":
 		[[HALF_RED_OVER_GREEN, GREEN, WHITE, WHITE], [HALF_RED_OVER_WHITE, WHITE, GREEN, GREEN]],
 	},
+	# The mask above the group clips to its art, not to the reference shown in it.
+	"refgroupclip":
+	{
+		"export": [[BLUE, BLUE, WHITE, WHITE], [WHITE, WHITE, BLUE, BLUE]],
+		"shown": [[BLUE, BLUE, WHITE, WHITE], [HALF_RED_OVER_WHITE, WHITE, BLUE, BLUE]],
+	},
 }
 
 var project: Project
@@ -85,7 +91,9 @@ func after_test() -> void:
 
 func test_preview_and_export_show_each_frame(
 	layer_case: String,
-	test_parameters := [["zorder"], ["group"], ["clipgroup"], ["ptclip"], ["ref"], ["refgroup"]]
+	test_parameters := [
+		["zorder"], ["group"], ["clipgroup"], ["ptclip"], ["ref"], ["refgroup"], ["refgroupclip"]
+	]
 ) -> void:
 	await _build_layers(layer_case)
 	project.change_cel(1, 0)
@@ -174,6 +182,17 @@ func _build_layers(layer_case: String) -> void:
 			await Fixture.add_layer(project, Fixture.red_reference(project), 2, group)
 			Fixture.fill_cel(project, 0, 1, _rect(top, Color.GREEN))
 			Fixture.fill_cel(project, 1, 1, _rect(bottom, Color.GREEN))
+		"refgroupclip":
+			var group := await Fixture.add_layer(project, GroupLayer.new(project, "G"), 1)
+			group.blend_mode = BaseLayer.BlendModes.NORMAL
+			await Fixture.add_layer(project, PixelLayer.new(project, "child"), 1, group)
+			await Fixture.add_layer(project, Fixture.red_reference(project), 2, group)
+			var mask := await Fixture.add_layer(project, PixelLayer.new(project, "mask"), 4)
+			mask.clipping_mask = true
+			Fixture.fill_cel(project, 0, 1, _rect(top, Color.GREEN))
+			Fixture.fill_cel(project, 1, 1, _rect(bottom, Color.GREEN))
+			for frame in 2:
+				Fixture.fill_cel(project, frame, 4, _rect(full, Color.BLUE))
 
 
 func _rect(rect: Rect2i, color: Color) -> Image:
