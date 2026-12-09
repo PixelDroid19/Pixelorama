@@ -5,3 +5,7 @@ disable:
   - max-public-methods
   
 max-file-lines: 2000
+# Third-party addon that is only used by the tests.
+excluded_directories: !!set
+  .git: null
+  gdUnit4: null

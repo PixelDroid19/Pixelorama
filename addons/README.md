@@ -23,6 +23,13 @@
 - Version: [76bd1f8b3f47ffe977a20673c13a0e16de7c5e61](https://github.com/jegor377/godot-gdgifexporter/commit/76bd1f8b3f47ffe977a20673c13a0e16de7c5e61)
 - License: [MIT](https://github.com/jegor377/godot-gdgifexporter/blob/master/LICENSE)
 
+## gdUnit4
+
+- Upstream: https://github.com/MikeSchulze/gdUnit4
+- Version: [v6.2.3](https://github.com/MikeSchulze/gdUnit4/releases/tag/v6.2.3)
+- License: [MIT](https://github.com/MikeSchulze/gdUnit4/blob/master/LICENSE)
+- Only used by the tests in test/, and excluded from the exports.
+
 ## godot-dockable-container
 
 - Upstream: https://github.com/gilzoide/godot-dockable-container
