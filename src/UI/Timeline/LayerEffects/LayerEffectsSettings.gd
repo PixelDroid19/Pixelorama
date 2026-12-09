@@ -419,6 +419,14 @@ func _on_keyframe_changed(param_name: String, effect: LayerEffect, effect_index:
 		var keyframe_button = hbox.get_child(2)
 		if keyframe_button is not TextureButton:
 			continue
+		# A keyframe on the current frame defines the value shown, so show its new value,
+		# for example after the keyframe timeline randomized it.
+		var current_frame := Global.current_project.current_frame
+		var keyframes: Dictionary = effect.animated_params.get(param_name, {})
+		if keyframes.has(current_frame):
+			var value = keyframes[current_frame]["value"]
+			Global.set_value_to_node(param_node, value)
+			effect.params[param_name] = value
 		ShaderLoader.get_proper_keyframe_texture(keyframe_button, effect, param_node.name)
 		keyframe_button.self_modulate = Color.WHITE
 

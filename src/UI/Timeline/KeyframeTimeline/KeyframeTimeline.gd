@@ -475,15 +475,20 @@ func randomize_keyframe_values(spread: float, keyframe_id := -1) -> void:
 	var undo_redo := Global.current_project.undo_redo
 	undo_redo.create_action("Randomize keyframe value")
 	for key_button in keyframe_buttons:
-		var dict := key_button.dict
+		var track := key_button.get_parent() as KeyframeAnimationTrack
 		var param_name := key_button.param_name
 		var frame_index := key_button.frame_index
-		var old_value = dict[param_name][frame_index]["value"]
-		if not is_randomizable(old_value):
+		var old_data: Dictionary = key_button.dict[param_name][frame_index].duplicate()
+		if not is_randomizable(old_data["value"]):
 			continue
-		var new_value = get_randomized_value(old_value, spread)
-		undo_redo.add_do_method(func(): dict[param_name][frame_index]["value"] = new_value)
-		undo_redo.add_undo_method(func(): dict[param_name][frame_index]["value"] = old_value)
+		var new_data := old_data.duplicate()
+		new_data["value"] = get_randomized_value(old_data["value"], spread)
+		# set_keyframe_data() emits keyframe_set, which lets the Layer FX panel show the new value.
+		var anim_obj := track.animatable_object
+		undo_redo.add_do_method(anim_obj.set_keyframe_data.bind(param_name, frame_index, new_data))
+		undo_redo.add_undo_method(
+			anim_obj.set_keyframe_data.bind(param_name, frame_index, old_data)
+		)
 	undo_redo.add_do_method(Global.undo_or_redo.bind(false))
 	undo_redo.add_undo_method(Global.undo_or_redo.bind(true))
 	undo_redo.commit_action()
