@@ -9,6 +9,9 @@ signal theme_switched
 
 const MAIN_THEME := preload("uid://dog5j8wjiwikc")
 const CUSTOM_THEME_INDEX := -99999
+const UNCHECKED_ICONS: Array[StringName] = [
+	&"unchecked", &"unchecked_disabled", &"radio_unchecked", &"radio_unchecked_disabled"
+]
 
 var system_base_color := Color(DisplayServer.get_base_color(), 1.0)
 var system_accent_color := Color(DisplayServer.get_accent_color(), 1.0)
@@ -151,7 +154,7 @@ func apply_theme(base_theme_var: ThemeVariation) -> void:
 	theme.set_font_size("font_size", "HeaderSmall", Global.font_size + 2)
 	var icon_color := theme.get_color("modulate_color", "Icons")
 	Global.modulate_icon_color = icon_color
-	theme.set_icon(&"close", &"TabBar", _tinted_tab_close_icon(icon_color))
+	_tint_white_icons(theme, icon_color)
 
 	Global.control.theme = theme
 	change_clear_color()
@@ -160,10 +163,24 @@ func apply_theme(base_theme_var: ThemeVariation) -> void:
 	theme_switched.emit()
 
 
-## Tabs draw their close icon without the theme's icon colors, so the icon itself is tinted,
-## otherwise it stays white and disappears on light themes.
-func _tinted_tab_close_icon(color: Color) -> ImageTexture:
-	var image := ThemeDB.get_default_theme().get_icon(&"close", &"TabBar").get_image()
+## The close icon of tabs and the unchecked boxes are white icons drawn without any color of the
+## theme, so they are tinted here, otherwise they disappear on light themes.
+func _tint_white_icons(theme: Theme, color: Color) -> void:
+	var close_icon := ThemeDB.get_default_theme().get_icon(&"close", &"TabBar")
+	theme.set_icon(&"close", &"TabBar", _tinted_icon(close_icon, color))
+	var disabled_color := color * Color(1, 1, 1, 0.5)
+	for type: StringName in [&"CheckBox", &"PopupMenu", &"Tree"]:
+		for icon_name: StringName in UNCHECKED_ICONS:
+			if not theme.has_icon(icon_name, type):
+				continue
+			var icon_color := disabled_color if icon_name.ends_with("_disabled") else color
+			theme.set_icon(
+				icon_name, type, _tinted_icon(theme.get_icon(icon_name, type), icon_color)
+			)
+
+
+func _tinted_icon(icon: Texture2D, color: Color) -> ImageTexture:
+	var image := icon.get_image()
 	image.convert(Image.FORMAT_RGBA8)
 	for y in image.get_height():
 		for x in image.get_width():
