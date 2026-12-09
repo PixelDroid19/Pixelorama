@@ -199,29 +199,22 @@ func commit_undo(action: String, undo_data_tmp: Dictionary) -> void:
 		print("No undo data found!")
 		return
 	var project := Global.current_project
-	var used_tilesets: Array[TileSetCustom] = []
 	if Tools.is_placing_tiles() and not is_pasting:
 		for cel in undo_data_tmp:
 			if cel is CelTileMap:
 				(cel as CelTileMap).re_index_all_cells(true)
 	else:
-		used_tilesets = project.update_tilemaps(undo_data_tmp, TileSetPanel.TileEditingMode.AUTO)
+		project.update_tilemaps(undo_data_tmp, TileSetPanel.TileEditingMode.AUTO)
 	var redo_data := get_undo_data(undo_data_tmp["undo_image"])
 	# Refreshing the texture of every cel is slow in large projects with many frames, so only the
-	# cels that change are refreshed: none when only the selection changes, and only the current
-	# cel when it is the only selected one.
+	# cels that change are refreshed: none when only the selection changes, and only one when
+	# the images of only one cel are stored.
 	var cels_change: bool = undo_data_tmp["undo_image"]
-	var frame := -1
-	var layer := -1
-	if Global.animation_timeline.animation_timer.is_stopped() and project.selected_cels.size() == 1:
-		frame = project.current_frame
-		if project.get_current_cel() is not GroupCel:
-			layer = project.current_layer
-	# Tilemap layers that share a tileset with the changed cels change too, even if not selected.
-	var layers_to_update := PackedInt32Array()
-	for l in project.layers:
-		if l is LayerTileMap and l.tileset in used_tilesets:
-			layers_to_update.append(l.index)
+	var changed_cels := []
+	for key in redo_data.keys() + undo_data_tmp.keys():
+		if key is BaseCel and key not in changed_cels:
+			changed_cels.append(key)
+	var changed_cel: BaseCel = changed_cels[0] if changed_cels.size() == 1 else null
 	project.undo_redo.create_action(action)
 	project.deserialize_cel_undo_data(redo_data, undo_data_tmp)
 	project.undo_redo.add_do_property(project, "selection_offset", redo_data["outline_offset"])
@@ -230,19 +223,34 @@ func commit_undo(action: String, undo_data_tmp: Dictionary) -> void:
 		project, "selection_offset", undo_data_tmp["outline_offset"]
 	)
 
-	project.undo_redo.add_do_property(Global.canvas, "mandatory_update_layers", layers_to_update)
-	project.undo_redo.add_undo_property(Global.canvas, "mandatory_update_layers", layers_to_update)
-	project.undo_redo.add_do_method(
-		Global.undo_or_redo.bind(false, frame, layer, project, cels_change)
-	)
+	project.undo_redo.add_do_method(_undo_or_redo.bind(false, project, changed_cel, cels_change))
 	project.undo_redo.add_do_method(project.selection_map_changed)
-	project.undo_redo.add_undo_method(
-		Global.undo_or_redo.bind(true, frame, layer, project, cels_change)
-	)
+	project.undo_redo.add_undo_method(_undo_or_redo.bind(true, project, changed_cel, cels_change))
 	project.undo_redo.add_undo_method(project.selection_map_changed)
 	project.undo_redo.commit_action()
 
 	undo_data.clear()
+
+
+## Calls [method Global.undo_or_redo] so that it refreshes only the texture of
+## [param changed_cel], or of every cel when it is null. The position of the cel is looked up
+## here and not when the action is committed, because a transformation can be confirmed, and
+## so committed, while frames or layers are being added or removed.
+func _undo_or_redo(undo: bool, project: Project, changed_cel: BaseCel, cels_change: bool) -> void:
+	var cel_position := Vector2i(-1, -1)
+	if changed_cel != null:
+		cel_position = _find_cel_position(project, changed_cel)
+	Global.undo_or_redo(undo, cel_position.x, cel_position.y, project, cels_change)
+
+
+## Returns the frame and layer indices of [param cel] as x and y, or -1 if it is not in
+## [param project].
+func _find_cel_position(project: Project, cel: BaseCel) -> Vector2i:
+	for frame_index in project.frames.size():
+		var layer_index := project.frames[frame_index].cels.find(cel)
+		if layer_index != -1:
+			return Vector2i(frame_index, layer_index)
+	return Vector2i(-1, -1)
 
 
 func get_undo_data(undo_image: bool) -> Dictionary:
