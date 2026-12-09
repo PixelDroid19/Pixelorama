@@ -22,6 +22,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 mouse_default_cursor_shape = 2
 clip_text = true
+text_overrun_behavior = 3
 selected = 0
 fit_to_longest_item = false
 item_count = 2
