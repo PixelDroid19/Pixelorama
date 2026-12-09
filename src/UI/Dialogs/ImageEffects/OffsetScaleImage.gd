@@ -104,13 +104,13 @@ func blend_layers(
 		var layer := project.layers[ordered_index]
 		var include := true if layer.is_visible_in_hierarchy() else false
 		if only_selected_cels and include:
-			var test_array := [frame_index, i]
+			var test_array := [frame_index, ordered_index]
 			if not test_array in project.selected_cels:
 				include = false
 		if only_selected_layers and include:
 			var layer_is_selected := false
 			for selected_cel in project.selected_cels:
-				if i == selected_cel[1]:
+				if ordered_index == selected_cel[1]:
 					layer_is_selected = true
 					break
 			if not layer_is_selected:
@@ -128,7 +128,7 @@ func blend_layers(
 		if include:  # Apply offset effect to it
 			gen.generate_image(cel_image, shader, effect_params, project.size)
 		textures.append(cel_image)
-		DrawingAlgos.set_layer_metadata_image(layer, cel, metadata_image, ordered_index, include)
+		DrawingAlgos.set_layer_metadata_image(layer, cel, metadata_image, i, include)
 	var texture_array := Texture2DArray.new()
 	texture_array.create_from_images(textures)
 	var params := {
