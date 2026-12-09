@@ -19,6 +19,26 @@ func _ready() -> void:
 	interpolation_type.add_item("Scale3X", DrawingAlgos.Interpolation.SCALE3X)
 	interpolation_type.add_item("cleanEdge", DrawingAlgos.Interpolation.CLEANEDGE)
 	interpolation_type.add_item("OmniScale", DrawingAlgos.Interpolation.OMNISCALE)
+	for percent_spin_box: SpinBox in [width_value_perc, height_value_perc]:
+		var line_edit := percent_spin_box.get_line_edit()
+		line_edit.gui_input.connect(_on_percent_line_edit_gui_input.bind(line_edit))
+		line_edit.editing_toggled.connect(_on_percent_line_edit_editing_toggled.bind(line_edit))
+
+
+## Since Godot 4.8, SpinBox no longer ignores its suffix when it evaluates typed text,
+## so a typed "50 %" is read as an incomplete modulo expression and rejected.
+func _remove_typed_percent_sign(line_edit: LineEdit) -> void:
+	line_edit.text = line_edit.text.strip_edges().trim_suffix("%")
+
+
+func _on_percent_line_edit_gui_input(event: InputEvent, line_edit: LineEdit) -> void:
+	if event.is_action_pressed("ui_text_submit"):
+		_remove_typed_percent_sign(line_edit)
+
+
+func _on_percent_line_edit_editing_toggled(toggled_on: bool, line_edit: LineEdit) -> void:
+	if not toggled_on:
+		_remove_typed_percent_sign(line_edit)
 
 
 func _on_ScaleImage_about_to_show() -> void:
