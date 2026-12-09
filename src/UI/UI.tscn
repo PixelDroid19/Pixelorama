@@ -222,6 +222,7 @@ offset_right = -8.0
 size_flags_horizontal = 3
 size_flags_vertical = 3
 script = ExtResource("35")
+tab_alignment = 0
 hide_single_tab = true
 layout = SubResource("Resource_b6o2t")
 clone_layout_on_ready = false

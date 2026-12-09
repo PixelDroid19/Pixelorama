@@ -33,15 +33,9 @@ static var theme_properties: Dictionary[String, Array] = {
 		ThemeProperty.new(&"panel", &"PopupPanel", Theme.DATA_TYPE_STYLEBOX),
 		ThemeProperty.new(&"panel", &"PopupMenu", Theme.DATA_TYPE_STYLEBOX),
 		ThemeProperty.new(&"tab_focus", &"TabBar", Theme.DATA_TYPE_STYLEBOX),
-		ThemeProperty.new(&"tab_selected", &"TabBar", Theme.DATA_TYPE_STYLEBOX),
-		ThemeProperty.new(
-			&"tab_unselected", &"TabBar", Theme.DATA_TYPE_STYLEBOX, false, _darken.bind(0.3)
-		),
+		ThemeProperty.new(&"tab_unselected", &"TabBar", Theme.DATA_TYPE_STYLEBOX),
 		ThemeProperty.new(&"tab_focus", &"TabContainer", Theme.DATA_TYPE_STYLEBOX),
-		ThemeProperty.new(&"tab_selected", &"TabContainer", Theme.DATA_TYPE_STYLEBOX),
-		ThemeProperty.new(
-			&"tab_unselected", &"TabContainer", Theme.DATA_TYPE_STYLEBOX, false, _darken.bind(0.3)
-		),
+		ThemeProperty.new(&"tab_unselected", &"TabContainer", Theme.DATA_TYPE_STYLEBOX),
 		ThemeProperty.new(&"panel", &"TooltipPanel", Theme.DATA_TYPE_STYLEBOX),
 	],
 	"Primary":
@@ -50,6 +44,8 @@ static var theme_properties: Dictionary[String, Array] = {
 		ThemeProperty.new(&"panel", &"PanelContainer", Theme.DATA_TYPE_STYLEBOX),
 		ThemeProperty.new(&"panel", &"AcceptDialog", Theme.DATA_TYPE_STYLEBOX),
 		ThemeProperty.new(&"panel", &"TabContainer", Theme.DATA_TYPE_STYLEBOX),
+		ThemeProperty.new(&"tab_selected", &"TabBar", Theme.DATA_TYPE_STYLEBOX),
+		ThemeProperty.new(&"tab_selected", &"TabContainer", Theme.DATA_TYPE_STYLEBOX),
 		ThemeProperty.new(&"panel", &"Tree", Theme.DATA_TYPE_STYLEBOX),
 		ThemeProperty.new(&"clear_color", &"Misc"),
 	],
@@ -74,6 +70,10 @@ static var theme_properties: Dictionary[String, Array] = {
 		ThemeProperty.new(&"hover", &"CheckBox", Theme.DATA_TYPE_STYLEBOX, false, _halve_alpha),
 		ThemeProperty.new(&"hover", &"CheckButton", Theme.DATA_TYPE_STYLEBOX, false, _halve_alpha),
 		ThemeProperty.new(&"hover", &"CelButton", Theme.DATA_TYPE_STYLEBOX, false, _halve_alpha),
+		ThemeProperty.new(&"tab_hovered", &"TabBar", Theme.DATA_TYPE_STYLEBOX, false, _halve_alpha),
+		ThemeProperty.new(
+			&"tab_hovered", &"TabContainer", Theme.DATA_TYPE_STYLEBOX, false, _halve_alpha
+		),
 		ThemeProperty.new(&"hover", &"PopupMenu", Theme.DATA_TYPE_STYLEBOX, false, _halve_alpha),
 		ThemeProperty.new(&"hover", &"PopupMenu", Theme.DATA_TYPE_STYLEBOX, false, _halve_alpha),
 		ThemeProperty.new(
@@ -112,10 +112,7 @@ static var theme_properties: Dictionary[String, Array] = {
 		ThemeProperty.new(&"focus", &"LineEdit", Theme.DATA_TYPE_STYLEBOX, true),
 		ThemeProperty.new(&"focus", &"TextEdit", Theme.DATA_TYPE_STYLEBOX, true),
 		ThemeProperty.new(&"tab_focus", &"TabBar", Theme.DATA_TYPE_STYLEBOX, true),
-		ThemeProperty.new(&"tab_selected", &"TabBar", Theme.DATA_TYPE_STYLEBOX, true),
 		ThemeProperty.new(&"tab_focus", &"TabContainer", Theme.DATA_TYPE_STYLEBOX, true),
-		ThemeProperty.new(&"tab_selected", &"TabContainer", Theme.DATA_TYPE_STYLEBOX, true),
-		ThemeProperty.new(&"panel", &"ItemList", Theme.DATA_TYPE_STYLEBOX, true),
 		ThemeProperty.new(&"font_focus_color", &"Button"),
 		ThemeProperty.new(&"font_hover_color", &"Button"),
 		ThemeProperty.new(&"font_hover_pressed_color", &"Button"),
@@ -169,9 +166,19 @@ static var theme_properties: Dictionary[String, Array] = {
 		ThemeProperty.new(&"font_color", &"FoldableContainer"),
 		ThemeProperty.new(&"collapsed_font_color", &"FoldableContainer"),
 		ThemeProperty.new(&"font_selected_color", &"TabBar"),
-		ThemeProperty.new(&"font_unselected_color", &"TabBar"),
+		ThemeProperty.new(
+			&"font_unselected_color", &"TabBar", Theme.DATA_TYPE_COLOR, false, _set_alpha.bind(0.5)
+		),
+		ThemeProperty.new(&"font_hovered_color", &"TabBar"),
 		ThemeProperty.new(&"font_selected_color", &"TabContainer"),
-		ThemeProperty.new(&"font_unselected_color", &"TabContainer"),
+		ThemeProperty.new(
+			&"font_unselected_color",
+			&"TabContainer",
+			Theme.DATA_TYPE_COLOR,
+			false,
+			_set_alpha.bind(0.5)
+		),
+		ThemeProperty.new(&"font_hovered_color", &"TabContainer"),
 		ThemeProperty.new(&"title_color", &"Window"),
 		ThemeProperty.new(&"font_color", &"TooltipLabel"),
 		ThemeProperty.new(&"icon_normal_color", &"Button"),

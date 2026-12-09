@@ -51,7 +51,9 @@ func test_shows_over_the_art_at_its_opacity() -> void:
 func test_a_selected_reference_image_moves_with_a_drag() -> void:
 	_select_reference()
 	await Fixture.frames()
-	await Mouse.drag(Vector2(20.5, 20.5), Vector2(30.5, 20.5))
+	# The drag is 10.5 pixels long, so that the floored position is not on a pixel boundary,
+	# where the float error of the canvas zoom could change it.
+	await Mouse.drag(Vector2(20.25, 20.5), Vector2(30.75, 20.5))
 
 	assert_vector(reference.position).is_equal(Vector2(26, 16))
 	assert_int(_drawn_pixels()).is_equal(0)
