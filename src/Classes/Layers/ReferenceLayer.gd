@@ -46,6 +46,20 @@ func get_centered_position(of_image: Image, at_scale: float) -> Vector2i:
 	return Vector2i(((Vector2(project.size) - image_size * at_scale) / 2.0).floor())
 
 
+## Returns the [member image_position] and [member image_scale] that keep the image over the
+## same part of the art when the canvas is scaled by [param ratio]. The image keeps its
+## proportions, so when the width and the height are scaled differently it takes the smaller
+## ratio and stays centered over the same part of the art.
+func get_placement_for_canvas_scale(ratio: Vector2) -> Dictionary:
+	var new_scale := image_scale * minf(ratio.x, ratio.y)
+	var image_size := Vector2.ZERO
+	if is_instance_valid(image):
+		image_size = Vector2(image.get_size())
+	var center := (Vector2(image_position) + image_size * image_scale / 2.0) * ratio
+	var new_position := Vector2i((center - image_size * new_scale / 2.0).round())
+	return {"image_position": new_position, "image_scale": new_scale}
+
+
 ## Scales the image down so that it fits in the canvas, and centers it.
 func fit_image_to_canvas() -> void:
 	image_scale = get_fit_scale(image)

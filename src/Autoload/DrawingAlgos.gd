@@ -982,6 +982,12 @@ func scale_project(width: int, height: int, interpolation: int) -> void:
 			undo_data[cel] = {"offset": cel.offset}
 		sprite.add_data_to_dictionary(redo_data, cel_image)
 		cel_image.add_data_to_dictionary(undo_data)
+	for layer in project.layers:
+		if layer is ReferenceLayer:
+			var reference := layer as ReferenceLayer
+			var ratio := Vector2(ratio_x, ratio_y)
+			redo_data[reference] = reference.get_placement_for_canvas_scale(ratio)
+			undo_data[reference] = _get_reference_placement(reference)
 
 	general_do_and_undo_scale(width, height, redo_data, undo_data)
 
@@ -1057,12 +1063,23 @@ func crop_to_content(project := Global.current_project) -> void:
 func resize_canvas(width: int, height: int, offset_x: int, offset_y: int) -> void:
 	var redo_data := {}
 	var undo_data := {}
+	var offset := Vector2i(offset_x, offset_y)
 	for cel in Global.current_project.get_all_pixel_cels():
-		var offset := Vector2i(offset_x, offset_y)
 		redo_data[cel] = {"offset": offset + cel.offset}
 		undo_data[cel] = {"offset": cel.offset}
+	# Reference layers move with the art.
+	for layer in Global.current_project.layers:
+		if layer is ReferenceLayer:
+			var reference := layer as ReferenceLayer
+			undo_data[reference] = _get_reference_placement(reference)
+			redo_data[reference] = undo_data[reference].duplicate()
+			redo_data[reference]["image_position"] += offset
 
 	general_do_and_undo_scale(width, height, redo_data, undo_data)
+
+
+func _get_reference_placement(reference: ReferenceLayer) -> Dictionary:
+	return {"image_position": reference.image_position, "image_scale": reference.image_scale}
 
 
 func general_do_and_undo_scale(
@@ -1095,6 +1112,15 @@ func general_do_and_undo_scale(
 	project.undo_redo.add_do_property(project.x_symmetry_axis, "points", new_x_symmetry_axis_points)
 	project.undo_redo.add_do_property(project.y_symmetry_axis, "points", new_y_symmetry_axis_points)
 	project.deserialize_cel_undo_data(redo_data, undo_data)
+	for reference in redo_data:
+		if reference is ReferenceLayer:
+			for property in redo_data[reference]:
+				project.undo_redo.add_do_property(
+					reference, property, redo_data[reference][property]
+				)
+				project.undo_redo.add_undo_property(
+					reference, property, undo_data[reference][property]
+				)
 	project.undo_redo.add_undo_property(project, "size", project.size)
 	project.undo_redo.add_undo_property(project, "x_symmetry_point", project.x_symmetry_point)
 	project.undo_redo.add_undo_property(project, "y_symmetry_point", project.y_symmetry_point)
