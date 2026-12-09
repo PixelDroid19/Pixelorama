@@ -65,7 +65,7 @@ static func canvas_mismatches(project: Project) -> Array:
 	var frame := project.frames[project.current_frame]
 	for layer_index in project.layers.size():
 		# A layer blended by its group is drawn through the group's image, which is compared too;
-		# its own slot is not drawn, and changing the group's mode refreshes every slot.
+		# its own slot is not drawn, so it can be stale.
 		if project.layers[layer_index].is_blended_by_ancestor():
 			continue
 		var expected := Image.new()

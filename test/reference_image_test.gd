@@ -1,6 +1,7 @@
 extends GdUnitTestSuite
-## A selected reference image takes the drags on the canvas to move it, and a tool shortcut or
-## Escape lets go of it, so that the same drags draw again.
+## A reference image shows over the art at its own opacity. When selected, it takes the drags on
+## the canvas to move it, and a tool shortcut or Escape lets go of it, so that the same drags draw
+## again.
 
 const Fixture := preload("res://test/helpers/project_fixture.gd")
 const Mouse := preload("res://test/helpers/mouse.gd")
@@ -27,6 +28,24 @@ func before_test() -> void:
 func after_test() -> void:
 	project.set_reference_image_index(-1)
 	Fixture.close(project)
+
+
+func test_shows_over_the_art_at_its_opacity() -> void:
+	Fixture.fill_cel(project, 0, 0, Fixture.rect_image(project, Rect2i(0, 0, 64, 32), Color.GREEN))
+	await Fixture.redraw_canvas()
+	# The pointer is moved off the canvas, where the brush indicator would cover the pixels.
+	await Mouse.move_in_window(Vector2.ONE)
+	var points: Array[Vector2] = [
+		Vector2(60.5, 4.5), Vector2(20.5, 20.5), Vector2(20.5, 40.5), Vector2(60.5, 60.5)
+	]
+	var colors: Array = await Fixture.screen_colors(points)
+	var nothing: Color = colors[3]
+	var red := Color(Color.RED, reference.modulate.a)
+
+	assert_bool(reference.modulate.a < 1.0).is_true()
+	_assert_color(colors[0], Color.GREEN, "art only")
+	_assert_color(colors[1], Color.GREEN.blend(red), "art and reference")
+	_assert_color(colors[2], nothing.blend(red), "reference only")
 
 
 func test_a_selected_reference_image_moves_with_a_drag() -> void:
@@ -85,3 +104,13 @@ func _drawn_pixels() -> int:
 			if image.get_pixel(x, y).a > 0.0:
 				count += 1
 	return count
+
+
+func _assert_color(shown: Color, expected: Color, where: String) -> void:
+	var message := "%s: %s, expected %s" % [where, shown, expected]
+	assert_bool(_close(shown, expected)).override_failure_message(message).is_true()
+
+
+## Within one step of 8 bits per channel, as the window image stores the colours.
+func _close(a: Color, b: Color) -> bool:
+	return absf(a.r - b.r) < 0.01 and absf(a.g - b.g) < 0.01 and absf(a.b - b.b) < 0.01

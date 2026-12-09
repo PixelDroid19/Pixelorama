@@ -2,9 +2,15 @@ extends GdUnitTestSuite
 ## The translations load: every language translates the menus, and the strings added for drawing
 ## with a finger are translated in the languages that have them.
 
+var previous_locale: String
+
+
+func before_test() -> void:
+	previous_locale = TranslationServer.get_locale()
+
 
 func after_test() -> void:
-	Global.set_locale("en")
+	Global.set_locale(previous_locale)
 
 
 func test_every_language_translates_the_menus() -> void:

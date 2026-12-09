@@ -299,9 +299,40 @@ func test_onion_skinning_does_not_ghost_it() -> void:
 
 func test_clipping_masks_skip_it(
 	layer_case: String,
-	test_parameters := [["noref"], ["top"], ["bottom"], ["group"], ["groupnoref"]]
+	normal_groups: bool,
+	test_parameters := [
+		["noref", false],
+		["top", false],
+		["bottom", false],
+		["group", false],
+		["group", true],
+		["groupnoref", false],
+		["groupnoref", true],
+		["ingroupnoref", false],
+		["ingroupnoref", true],
+		["groupclip", false],
+		["groupclip", true],
+		# Not with a Normal group: the canvas clips the mask above that group to the reference in
+		# it too, since the group's image shows the reference, while the export does not.
+		["ptrefin", false],
+		["nestedpt", false],
+		["nestedpt", true],
+		["ptclipgroup", false],
+		["ptclipgroup", true],
+		["pttwo", false],
+		["pttwo", true],
+		["nestedtwo", false],
+		["nestedtwo", true],
+		["groupbase", false],
+		["groupbase", true],
+		["hiddenbase", false],
+	]
 ) -> void:
 	var clip := await _build_clipping_case(layer_case)
+	if normal_groups:
+		for layer in project.layers:
+			if layer is GroupLayer:
+				layer.blend_mode = BaseLayer.BlendModes.NORMAL
 	await Fixture.redraw_canvas()
 	var shown: Array = await Fixture.screen_colors(POINTS)
 	var exported := Fixture.export_image(project)
@@ -312,16 +343,67 @@ func test_clipping_masks_skip_it(
 
 	for i in POINTS.size():
 		var point := POINTS[i]
-		# Only the art is under the mask, in the top half, and with no art there is nothing.
-		var on_art := point.y < 32 and layer_case != "bottom"
+		var where := "%s at %s" % [layer_case, point]
+		if layer_case == "hiddenbase" or (layer_case == "groupclip" and not normal_groups):
+			# Whatever a mask over a hidden layer, or a pass through group marked as a mask, whose
+			# children are drawn one by one, shows, the canvas shows what is exported.
+			var canvas_changed: bool = shown[i] != hidden[i]
+			var export_changed := exported.get_pixelv(point) != exported_hidden.get_pixelv(point)
+			assert_bool(canvas_changed).override_failure_message(where).is_equal(export_changed)
+			continue
+		var on_art := _is_on_art(layer_case, point)
 		var expected_shown: Color = Color.BLUE if on_art else hidden[i]
 		var expected_export: Color = Color.BLUE if on_art else exported_hidden.get_pixelv(point)
-		_assert_colors([shown[i]], [expected_shown], "canvas at %s" % point)
-		_assert_colors([exported.get_pixelv(point)], [expected_export], "export at %s" % point)
+		_assert_colors([shown[i]], [expected_shown], "canvas, " + where)
+		_assert_colors([exported.get_pixelv(point)], [expected_export], "export, " + where)
+
+	# The mask follows the art when it changes, as after a stroke on it.
+	clip.visible = true
+	await Fixture.redraw_canvas()
+	var art_index := _art_index()
+	if layer_case == "bottom":
+		return
+	Fixture.fill_cel(project, 0, art_index, _rect(Rect2i(0, 32, 64, 32), Color.GREEN))
+	project.selected_cels = [[0, art_index]]
+	Global.canvas.queue_redraw()
+	await Fixture.frames(6)
+	var live: Array = await Fixture.screen_colors(POINTS)
+	var exported_live := Fixture.export_image(project)
+	for i in POINTS.size():
+		var is_blue: bool = live[i] == Color.BLUE
+		var exported_blue := exported_live.get_pixelv(POINTS[i]) == Color.BLUE
+		var message := (
+			"%s after the art changed, at %s: canvas %s, export %s"
+			% [layer_case, POINTS[i], live[i], exported_live.get_pixelv(POINTS[i])]
+		)
+		assert_bool(is_blue).override_failure_message(message).is_equal(exported_blue)
+
+
+## Whether the mask's base, which leaves the reference out, has art at [param point]: the art covers
+## the top half, and a second art layer the bottom left quarter.
+func _is_on_art(layer_case: String, point: Vector2) -> bool:
+	if layer_case == "bottom":
+		return false
+	if layer_case in ["pttwo", "nestedtwo"] and point.x < 32:
+		return true
+	return point.y < 32
+
+
+## The layer named "art", or the first layer, which has the art when there is none.
+func _art_index() -> int:
+	for layer in project.layers:
+		if layer.name == "art":
+			return layer.index
+	return 0
 
 
 func _build_clipping_case(layer_case: String) -> BaseLayer:
 	var clip: BaseLayer
+	if layer_case not in ["noref", "top", "bottom", "hiddenbase", "groupclip"]:
+		# The art goes in a group, so the first layer is left empty.
+		Fixture.fill_cel(
+			project, 0, 0, Image.create_empty(SIZE.x, SIZE.y, false, Image.FORMAT_RGBA8)
+		)
 	match layer_case:
 		"noref":
 			clip = await Fixture.add_layer(project, PixelLayer.new(project, "clip"), 1)
@@ -332,25 +414,73 @@ func _build_clipping_case(layer_case: String) -> BaseLayer:
 			await Fixture.add_layer(project, Fixture.red_reference(project), 0)
 			clip = project.layers[1]
 		"group":
-			Fixture.fill_cel(
-				project, 0, 0, Image.create_empty(SIZE.x, SIZE.y, false, Image.FORMAT_RGBA8)
-			)
-			var group := await Fixture.add_layer(project, GroupLayer.new(project, "group"), 1)
-			await Fixture.add_layer(project, PixelLayer.new(project, "art"), 1, group)
-			Fixture.fill_cel(project, 0, 1, _rect(TOP_HALF, Color.GREEN))
+			var group := await _add_group_with_art(1)
 			await Fixture.add_layer(project, Fixture.red_reference(project), 2, group)
 			clip = await Fixture.add_layer(project, PixelLayer.new(project, "clip"), 3, group)
 		"groupnoref":
-			Fixture.fill_cel(
-				project, 0, 0, Image.create_empty(SIZE.x, SIZE.y, false, Image.FORMAT_RGBA8)
-			)
-			var group := await Fixture.add_layer(project, GroupLayer.new(project, "group"), 1)
-			await Fixture.add_layer(project, PixelLayer.new(project, "art"), 1, group)
-			Fixture.fill_cel(project, 0, 1, _rect(TOP_HALF, Color.GREEN))
+			await _add_group_with_art(1)
 			clip = await Fixture.add_layer(project, PixelLayer.new(project, "clip"), 3)
+		"ingroupnoref":
+			var group := await _add_group_with_art(1)
+			clip = await Fixture.add_layer(project, PixelLayer.new(project, "clip"), 2, group)
+		"groupclip":
+			# The group is the mask, with the blue in its child.
+			clip = await Fixture.add_layer(project, GroupLayer.new(project, "clip group"), 1)
+			await Fixture.add_layer(project, PixelLayer.new(project, "blue"), 1, clip)
+			Fixture.fill_cel(project, 0, 1, _rect(Rect2i(Vector2i.ZERO, SIZE), Color.BLUE))
+		"ptrefin":
+			var group := await _add_group_with_art(1)
+			await Fixture.add_layer(project, Fixture.red_reference(project), 2, group)
+			clip = await Fixture.add_layer(project, PixelLayer.new(project, "clip"), 4)
+		"nestedpt", "nestedtwo":
+			var outer := await Fixture.add_layer(project, GroupLayer.new(project, "outer"), 1)
+			outer.blend_mode = BaseLayer.BlendModes.NORMAL
+			var inner := await _add_group_with_art(1, outer)
+			var above_inner := 3
+			if layer_case == "nestedtwo":
+				await _add_second_art(2, inner)
+				above_inner = 4
+			clip = await Fixture.add_layer(
+				project, PixelLayer.new(project, "clip"), above_inner, outer
+			)
+		"ptclipgroup":
+			await _add_group_with_art(1)
+			var masks := GroupLayer.new(project, "clip group")
+			clip = await Fixture.add_layer(project, masks, 3)
+			clip.blend_mode = BaseLayer.BlendModes.NORMAL
+			await Fixture.add_layer(project, PixelLayer.new(project, "blue"), 3, clip)
+			Fixture.fill_cel(project, 0, 3, _rect(Rect2i(Vector2i.ZERO, SIZE), Color.BLUE))
+		"pttwo":
+			var group := await _add_group_with_art(1)
+			await _add_second_art(2, group)
+			clip = await Fixture.add_layer(project, PixelLayer.new(project, "clip"), 4)
+		"groupbase":
+			await _add_group_with_art(1)
+			await Fixture.add_layer(project, Fixture.red_reference(project), 3)
+			clip = await Fixture.add_layer(project, PixelLayer.new(project, "clip"), 4)
+		"hiddenbase":
+			var hidden := await Fixture.add_layer(project, PixelLayer.new(project, "hidden"), 1)
+			Fixture.fill_cel(project, 0, 1, _rect(Rect2i(0, 0, 32, 64), Color.RED))
+			hidden.visible = false
+			clip = await Fixture.add_layer(project, PixelLayer.new(project, "clip"), 2)
 	clip.clipping_mask = true
-	Fixture.fill_cel(project, 0, clip.index, _rect(Rect2i(Vector2i.ZERO, SIZE), Color.BLUE))
+	if clip is PixelLayer:
+		Fixture.fill_cel(project, 0, clip.index, _rect(Rect2i(Vector2i.ZERO, SIZE), Color.BLUE))
 	return clip
+
+
+## Adds a pass through group at [param index] with a green "art" layer over the top half.
+func _add_group_with_art(index: int, parent: BaseLayer = null) -> GroupLayer:
+	var group := await Fixture.add_layer(project, GroupLayer.new(project, "group"), index, parent)
+	await Fixture.add_layer(project, PixelLayer.new(project, "art"), index, group)
+	Fixture.fill_cel(project, 0, index, _rect(TOP_HALF, Color.GREEN))
+	return group as GroupLayer
+
+
+## Adds a second art layer over the bottom left quarter.
+func _add_second_art(index: int, group: BaseLayer) -> void:
+	await Fixture.add_layer(project, PixelLayer.new(project, "art2"), index, group)
+	Fixture.fill_cel(project, 0, index, _rect(Rect2i(0, 32, 32, 32), Color.GREEN))
 
 
 func _add_reference(index: int) -> ReferenceLayer:
