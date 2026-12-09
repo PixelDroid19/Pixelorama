@@ -6,6 +6,7 @@ extends GdUnitTestSuite
 ## agreement with the cel images, also after undoing and redoing it.
 
 const Fixture := preload("res://test/helpers/project_fixture.gd")
+const Mouse := preload("res://test/helpers/mouse.gd")
 const SIZE := Vector2i(256, 256)
 ## Columns where the red square of the moved cel can be: where it starts, and moved by MOVE.
 const START_X := 10
@@ -31,6 +32,7 @@ func test_move_selected_content(
 		["pixel", "confirm"],
 		["outline", "confirm"],
 		["group", "confirm"],
+		["groupnormal", "confirm"],
 		["child", "confirm"],
 		["clip", "confirm"],
 		["ptclip", "confirm"],
@@ -79,7 +81,7 @@ func test_move_selected_content(
 
 ## While the content of a selected layer or group moves, the canvas shows it where it goes.
 func test_moving_content_shows_it_on_its_way(
-	layer_case: String, test_parameters := [["pixel"], ["group"]]
+	layer_case: String, test_parameters := [["pixel"], ["group"], ["groupnormal"]]
 ) -> void:
 	await Fixture.prepare_window()
 	Global.camera.fit_to_frame(project.size)
@@ -94,6 +96,65 @@ func test_moving_content_shows_it_on_its_way(
 		)
 		. is_true()
 	)
+
+
+## Dragging the selected content of a group with the move tool, or with a selection tool inside
+## the selection, moves the content of its child.
+func test_drag_selected_content_with_a_group_selected(
+	tool_name: String, test_parameters := [["Move"], ["RectSelect"]]
+) -> void:
+	await Fixture.prepare_window()
+	Global.camera.fit_to_frame(project.size)
+	var group_index := await _build_layers("group")
+	_paint_cels()
+	project.change_cel(0, group_index)
+	project.selected_cels = [[0, group_index]]
+	Global.canvas.draw_layers(true)
+	var selection := Global.canvas.selection
+	selection.select_rect(Rect2i(0, 0, 64, 64))
+	project.selection_map_changed()
+	Tools.assign_tool(tool_name, MOUSE_BUTTON_LEFT)
+	await Fixture.frames()
+
+	await Mouse.drag(Vector2(32.5, 32.5), Vector2(32.5, 32.5) + MOVE)
+	selection.transform_content_confirm()
+	await Fixture.frames(5)
+
+	var child_cel := project.frames[0].cels[1]
+	assert_array(_red_columns(child_cel)).is_equal([MOVED_X])
+	_assert_state("after dragging")
+	project.undo_redo.undo()
+	await Fixture.frames(5)
+	assert_array(_red_columns(child_cel)).is_equal([START_X])
+	_assert_state("after undo")
+	Tools.assign_tool("Pencil", MOUSE_BUTTON_LEFT)
+	# The selection tool leaves the tree on the next frame; closing the project before that
+	# would make it look for the tree it is leaving.
+	await Fixture.frames()
+
+
+## A pasted image goes into the selected cel only: with a group selected, it is not copied into
+## each of its children.
+func test_pasting_with_a_group_selected_leaves_its_children_alone() -> void:
+	var group_index := await _build_layers("group")
+	_paint_cels()
+	var selection := Global.canvas.selection
+	project.change_cel(0, 0)
+	project.selected_cels = [[0, 0]]
+	selection.select_rect(Rect2i(0, 0, 64, 64))
+	project.selection_map_changed()
+	selection.copy()
+	project.change_cel(0, group_index)
+	project.selected_cels = [[0, group_index]]
+	await Fixture.frames()
+	var child_before := project.frames[0].cels[1].get_image().get_data()
+
+	selection.paste()
+	selection.transform_content_confirm()
+	await Fixture.frames(5)
+
+	assert_bool(project.frames[0].cels[1].get_image().get_data() == child_before).is_true()
+	_assert_state("after pasting")
 
 
 ## The canvas stays in agreement with the cels when the move is not confirmed (a tool switch keeps
@@ -149,15 +210,17 @@ func _start_moving(layer_case: String, select_cel: bool) -> BaseCel:
 	selection.transformation_handles.move_transform(MOVE)
 	await Fixture.frames()
 	# A selected group moves the content of its child.
-	var moved_layer := 1 if layer_case == "group" else target
+	var moved_layer := 1 if layer_case in ["group", "groupnormal"] else target
 	return project.frames[project.current_frame].cels[moved_layer]
 
 
 ## Adds the layers of [param layer_case] and returns the index of the layer whose content moves.
 func _build_layers(layer_case: String) -> int:
 	match layer_case:
-		"group":
+		"group", "groupnormal":
 			var group := await Fixture.add_layer(project, GroupLayer.new(project, "G"), 1)
+			if layer_case == "groupnormal":
+				group.blend_mode = BaseLayer.BlendModes.NORMAL
 			await Fixture.add_layer(project, PixelLayer.new(project, "C"), 1, group)
 			return 2
 		"child":
@@ -237,7 +300,8 @@ func _confirm(confirm_with: String) -> void:
 
 
 func _assert_state(step: String) -> void:
-	assert_array(Fixture.canvas_mismatches(project)).override_failure_message(step).is_empty()
+	var mismatches := Fixture.canvas_mismatches(project)
+	assert_array(mismatches).override_failure_message("%s: %s" % [step, mismatches]).is_empty()
 
 
 func _red_columns(cel: BaseCel) -> Array:

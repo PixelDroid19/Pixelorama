@@ -18,6 +18,7 @@ func before_test() -> void:
 
 
 func after_test() -> void:
+	KeyframeTimeline.selected_keyframes.clear()
 	var timeline := Global.animation_timeline
 	if timeline.keyframe_timeline.randomize_dialog.visible:
 		timeline.keyframe_timeline.randomize_dialog.hide()
@@ -181,3 +182,87 @@ func _scroll_to(control: Control) -> void:
 
 func _to_window(position: Vector2) -> Vector2:
 	return get_tree().root.get_final_transform() * position
+
+
+## Keyframes of values that can't be randomized, such as booleans, offer no Randomize entry.
+func test_keyframe_menu_offers_randomize_for_numbers_only() -> void:
+	await _key_offset_effect()
+	var buttons := _keyframe_buttons()
+	assert_array(_menu_items(buttons["offset"])).contains(["Randomize value"])
+	assert_array(_menu_items(buttons["wrap_around"])).not_contains(["Randomize value"])
+
+
+## Randomizing keeps each value's type and stays within the spread, for one keyframe and for every
+## selected keyframe; undo restores the value and redo gives the same random value back.
+func test_randomized_keyframes_keep_their_type_and_spread() -> void:
+	var effect := await _key_offset_effect()
+	var keyframe_timeline: KeyframeTimeline = Global.animation_timeline.keyframe_timeline
+	var buttons := _keyframe_buttons()
+	seed(7)
+	keyframe_timeline.randomize_keyframe_values(3.0, buttons["offset"].keyframe_id)
+	await Fixture.frames()
+	var offset = effect.animated_params["offset"][0]["value"]
+	assert_int(typeof(offset)).is_equal(TYPE_VECTOR2I)
+	assert_bool(absi(offset.x - 5) <= 3 and absi(offset.y - 3) <= 3).is_true()
+	project.undo_redo.undo()
+	assert_object(effect.animated_params["offset"][0]["value"]).is_equal(Vector2i(5, 3))
+	project.undo_redo.redo()
+	assert_object(effect.animated_params["offset"][0]["value"]).is_equal(offset)
+
+	# Changing a keyframe rebuilds its buttons.
+	await Fixture.frames()
+	buttons = _keyframe_buttons()
+	var selected: Array[int] = [buttons["offset"].keyframe_id, buttons["scale_amount"].keyframe_id]
+	KeyframeTimeline.selected_keyframes.assign(selected)
+	var scale_amount = effect.animated_params["scale_amount"][0]["value"]
+	seed(42)
+	keyframe_timeline.randomize_keyframe_values(2.0, buttons["scale_amount"].keyframe_id)
+	assert_object(effect.animated_params["offset"][0]["value"]).is_not_equal(offset)
+	assert_float(effect.animated_params["scale_amount"][0]["value"]).is_not_equal(scale_amount)
+
+
+func test_randomized_values_keep_their_type() -> void:
+	for value in [3, 0.5, Vector2(1, 1), Vector3i(1, 2, 3), Color(0.9, 0.1, 0.5), Basis()]:
+		assert_bool(KeyframeTimeline.is_randomizable(value)).is_true()
+		var randomized = KeyframeTimeline.get_randomized_value(value, 2.0)
+		assert_int(typeof(randomized)).is_equal(typeof(value))
+	assert_bool(KeyframeTimeline.is_randomizable(true)).is_false()
+	var color: Color = KeyframeTimeline.get_randomized_value(Color(0.9, 0.1, 0.5), 0.5)
+	for channel in [color.r, color.g, color.b, color.a]:
+		assert_float(channel).is_between(0.0, 1.0)
+
+
+## Adds an offset effect to the first layer with keyframes on a vector, a number and a boolean.
+func _key_offset_effect() -> LayerEffect:
+	var layer := project.layers[0]
+	var effect := LayerEffect.new("Offset & Scale", OffsetShader, "Transform")
+	layer.add_effect(effect)
+	effect.params["offset"] = Vector2i(5, 3)
+	effect.params["scale_amount"] = 1.0
+	effect.params["wrap_around"] = false
+	await Fixture.frames()
+	effect.add_keyframe("offset", 0, project, Vector2i(5, 3))
+	effect.add_keyframe("scale_amount", 0, project, 1.0)
+	effect.add_keyframe("wrap_around", 0, project, false)
+	Global.animation_timeline.keyframe_timeline.current_layer = layer
+	await Fixture.frames(4)
+	return effect
+
+
+func _keyframe_buttons() -> Dictionary:
+	var buttons := {}
+	for button in get_tree().get_nodes_in_group(&"KeyframeButtons"):
+		if not button.is_queued_for_deletion():
+			buttons[button.param_name] = button
+	return buttons
+
+
+func _menu_items(button: Node) -> Array:
+	button.create_popup_menu(Vector2(200, 200))
+	var items := []
+	for child in button.get_children():
+		if child is PopupMenu:
+			for item in child.item_count:
+				items.append(child.get_item_text(item))
+			child.hide()
+	return items
