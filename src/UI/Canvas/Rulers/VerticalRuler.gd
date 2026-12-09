@@ -33,7 +33,8 @@ func _draw() -> void:
 	var ruler_transform := Transform2D()
 	var major_subdivide := Transform2D()
 	var minor_subdivide := Transform2D()
-	var zoom := camera.zoom.x
+	# Use effective Y scale: base zoom times vertical display zoom
+	var zoom := camera.zoom.x * maxf(Global.vertical_zoom, 0.01)
 	transform.y = Vector2(zoom, zoom)
 
 	# This tracks the "true" top left corner of the drawing:

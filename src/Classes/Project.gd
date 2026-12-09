@@ -92,6 +92,9 @@ var author_real_name := ""  ## The real name of the project author.
 var author_contact := ""  ## The contact info of the project author.
 var author_company := ""  ## The company name of the project author.
 
+# Session-only view state
+var vertical_zoom := 1.0
+
 var x_symmetry_point: float
 var y_symmetry_point: float
 var xy_symmetry_point: Vector2
