@@ -47,7 +47,9 @@ var nn_shader: Shader:
 var isometric_tile_cache := {}
 
 
-## Blends canvas layers into passed image starting from the origin position
+## Blends canvas layers into passed image starting from the origin position.
+## With [param with_children_of_selected_groups], [param only_selected_cels] also includes the
+## children of the selected groups in pass through mode, which the selection moves with them.
 func blend_layers(
 	image: Image,
 	frame: Frame,
@@ -55,6 +57,7 @@ func blend_layers(
 	project := Global.current_project,
 	only_selected_cels := false,
 	only_selected_layers := false,
+	with_children_of_selected_groups := false,
 ) -> void:
 	var frame_index := project.frames.find(frame)
 	var previous_ordered_layers: Array[int] = project.ordered_layers
@@ -71,7 +74,10 @@ func blend_layers(
 		if only_selected_cels and include:
 			var test_array := [frame_index, ordered_index]
 			if not test_array in project.selected_cels:
-				include = false
+				include = (
+					with_children_of_selected_groups
+					and _is_held_by_selected_group(project, frame_index, layer)
+				)
 		if only_selected_layers and include:
 			var layer_is_selected := false
 			for selected_cel in project.selected_cels:
@@ -113,6 +119,18 @@ func blend_layers(
 		image.blend_rect(blended, Rect2i(Vector2i.ZERO, project.size), origin)
 	# Re-order the layers again to ensure correct canvas drawing
 	project.ordered_layers = previous_ordered_layers
+
+
+## Returns [code]true[/code] if the cel of a group in pass through mode that holds [param layer]
+## is selected. The search stops at a group that is not in pass through mode, since that group
+## blends its children itself.
+func _is_held_by_selected_group(project: Project, frame_index: int, layer: BaseLayer) -> bool:
+	var ancestor := layer.parent
+	while ancestor != null and not ancestor.is_blender():
+		if [frame_index, ancestor.index] in project.selected_cels:
+			return true
+		ancestor = ancestor.parent
+	return false
 
 
 func set_layer_metadata_image(

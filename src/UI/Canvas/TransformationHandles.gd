@@ -644,7 +644,13 @@ func begin_transform(
 		)
 	var blended_image := project.new_empty_image()
 	DrawingAlgos.blend_layers(
-		blended_image, project.frames[project.current_frame], Vector2i.ZERO, project, true
+		blended_image,
+		project.frames[project.current_frame],
+		Vector2i.ZERO,
+		project,
+		true,
+		false,
+		true
 	)
 	pre_transformed_image = Image.create(
 		selection_rect.size.x, selection_rect.size.y, false, project.get_image_format()
@@ -671,8 +677,7 @@ func begin_transform(
 			var src_rect := Rect2i(Vector2i.ZERO, project.selection_map.get_size())
 			var dst := selection_rect.position - cel.offset
 			cel_image.blit_rect_mask(clear_image, cel.transformed_content, src_rect, dst)
-	for cel_index in project.selected_cels:
-		canvas.update_texture(cel_index[1])
+	selection_node.update_selected_cel_textures(project)
 
 
 func reset_transform() -> void:

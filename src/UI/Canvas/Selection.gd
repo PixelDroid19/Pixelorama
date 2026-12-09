@@ -185,8 +185,7 @@ func transform_content_cancel(project := Global.current_project) -> void:
 				project.selection_map.get_selection_rect(project).position - cel.offset
 			)
 			cel.transformed_content = null
-	for cel_index in project.selected_cels:
-		canvas.update_texture(cel_index[1])
+	update_selected_cel_textures(project)
 	is_pasting = false
 	transformation_handles.only_transforms_selection = false
 	queue_redraw()
@@ -278,13 +277,42 @@ func _update_marching_ants() -> void:
 func get_selected_draw_cels() -> Array[BaseCel]:
 	var cels: Array[BaseCel] = []
 	var project := Global.current_project
-	for cel_index in project.selected_cels:
-		var cel: BaseCel = project.frames[cel_index[0]].cels[cel_index[1]]
-		if not cel is PixelCel:
-			continue
-		if project.layers[cel_index[1]].can_layer_get_drawn():
-			cels.append(cel)
+	for cel_position in get_selected_draw_cel_positions():
+		cels.append(project.frames[cel_position.x].cels[cel_position.y])
 	return cels
+
+
+## Returns the frame (x) and layer (y) indices of the cels whose content the selection changes:
+## the selected cels that can be drawn on and, for a selected group, the cels of its children that
+## can be drawn on, as the move tool moves them.
+func get_selected_draw_cel_positions() -> Array[Vector2i]:
+	var positions: Array[Vector2i] = []
+	var project := Global.current_project
+	for cel_index in project.selected_cels:
+		var layer := project.layers[cel_index[1]]
+		var layers: Array[BaseLayer] = [layer]
+		if layer is GroupLayer:
+			layers = layer.get_children(true)
+		for draw_layer in layers:
+			var cel_position := Vector2i(cel_index[0], draw_layer.index)
+			if cel_position in positions or not draw_layer.can_layer_get_drawn():
+				continue
+			if project.frames[cel_position.x].cels[cel_position.y] is PixelCel:
+				positions.append(cel_position)
+	return positions
+
+
+## Refreshes the textures of the selected cels and of the cels whose content the selection
+## changes, which for a selected group are the cels of its children.
+func update_selected_cel_textures(project := Global.current_project) -> void:
+	var layer_indices := []
+	for cel_index in project.selected_cels:
+		layer_indices.append(cel_index[1])
+	for cel_position in get_selected_draw_cel_positions():
+		if cel_position.y not in layer_indices:
+			layer_indices.append(cel_position.y)
+	for layer_index in layer_indices:
+		canvas.update_texture(layer_index)
 
 
 func _get_selected_draw_images() -> Dictionary[Image, BaseCel]:
