@@ -131,13 +131,19 @@ func _ready() -> void:
 	for layout in Global.default_layouts:
 		layout_from_option_button.add_item(layout.resource_path.get_basename().get_file())
 	resized.connect(_on_top_container_resized)
+	top_labels.get_parent().sort_children.connect(_on_top_container_resized)
 
 
 func _on_top_container_resized():
 	await RenderingServer.frame_post_draw
-	var pos_minimum_x := menu_bar.position.x
-	if menu_bar.visible:
-		pos_minimum_x += menu_bar.size.x
+	# The labels can move left up to the end of the last visible element before them,
+	# such as the menu bar or the quick access buttons.
+	var pos_minimum_x := 0.0
+	for child: Control in top_labels.get_parent().get_children():
+		if child == top_labels:
+			break
+		if child.visible:
+			pos_minimum_x = child.position.x + child.size.x
 	var middle_offset = size.x / 2.0 - top_labels.size.x / 2.0
 	var true_offset := clampf(middle_offset, pos_minimum_x, top_labels.position.x)
 	top_labels.offset_transform_position = Vector2(true_offset - top_labels.position.x, 0)
