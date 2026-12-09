@@ -9,15 +9,16 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  GODOT_VERSION: 4.7.1
+  GODOT_VERSION: "4.8"
+  # The release status, as in the export templates folder name, e.g. "stable" or "rc3".
+  GODOT_STATUS: rc3
+  GODOT_DOWNLOADS: https://github.com/godotengine/godot-builds/releases/download/4.8-rc3
   EXPORT_NAME: Pixelorama
 
 jobs:
   export-web:
     name: Web Export 🌐
     runs-on: ubuntu-latest
-    container:
-      image: docker://barichello/godot-ci:4.7.1
     steps:
       - name: Checkout 🛎️
         uses: actions/checkout@v7
@@ -25,16 +26,20 @@ jobs:
           submodules: true
       - name: Setup 💻
         run: |
-          mkdir -v -p build/web ~/.local/share/godot/export_templates
-          mv /root/.local/share/godot/export_templates/${GODOT_VERSION}.stable ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+          mkdir -v -p build/web ~/.local/share/godot/export_templates/${GODOT_VERSION}.${GODOT_STATUS}
+      - name: Download Godot and export templates 💾
+        run: |
+          wget -q ${GODOT_DOWNLOADS}/Godot_v${GODOT_VERSION}-${GODOT_STATUS}_linux.x86_64.zip
+          unzip -q Godot_v${GODOT_VERSION}-${GODOT_STATUS}_linux.x86_64.zip
+          sudo mv Godot_v${GODOT_VERSION}-${GODOT_STATUS}_linux.x86_64 /usr/local/bin/godot
+          wget -q ${GODOT_DOWNLOADS}/Godot_v${GODOT_VERSION}-${GODOT_STATUS}_export_templates.tpz
+          unzip -q -j Godot_v${GODOT_VERSION}-${GODOT_STATUS}_export_templates.tpz templates/version.txt 'templates/web_*' -d ~/.local/share/godot/export_templates/${GODOT_VERSION}.${GODOT_STATUS}
+          rm Godot_v${GODOT_VERSION}-${GODOT_STATUS}_linux.x86_64.zip Godot_v${GODOT_VERSION}-${GODOT_STATUS}_export_templates.tpz
       - name: Import resources once 📦
         continue-on-error: true
         run: godot --headless -v --import
       - name: Web Build 🔧
         run: godot --headless -v --export-release "Web" ./build/web/index.html
-      - name: Install rsync 📚
-        run: |
-          apt-get update && apt-get install -y rsync
       - name: Deploy 🚀
         uses: JamesIves/github-pages-deploy-action@v4
         with:
