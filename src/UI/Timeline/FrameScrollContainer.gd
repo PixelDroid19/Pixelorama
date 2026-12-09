@@ -129,6 +129,12 @@ func _gui_input(event: InputEvent) -> void:
 					h_scroll_bar.value += PAGE_DIVISOR * event.factor
 					accept_event()
 					return
+	# Pan scrolling, sent by the touchpads of some devices, which usually have no touchscreen
+	# (see: https://github.com/Orama-Interactive/Pixelorama/discussions/1218)
+	if event is InputEventPanGesture and is_instance_valid(h_scroll_bar):
+		if event.delta.x != 0:
+			h_scroll_bar.value += signf(event.delta.x) * PAN_MULTIPLIER
+		return
 	_touchscreen_scroll(event)
 
 
@@ -188,12 +194,6 @@ func _touchscreen_scroll(event: InputEvent) -> void:
 		if h_scroll_bar.value != prev_h_scroll:
 			accept_event()
 		return
-
-	# Pan scrolling, used by some MacOS devices
-	# (see: https://github.com/Orama-Interactive/Pixelorama/discussions/1218)
-	if event is InputEventPanGesture:
-		if event.delta.x != 0:
-			h_scroll_bar.value += signf(event.delta.x) * PAN_MULTIPLIER
 
 
 func _cancel_drag() -> void:
