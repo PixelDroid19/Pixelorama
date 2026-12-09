@@ -46,5 +46,3 @@ hidden_tabs = {
 "Color Picker Sliders": true
 }
 windows = {}
-save_on_change = true
-layout_reset_path = ""
