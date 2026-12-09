@@ -20,6 +20,9 @@ var layer_indices: PackedInt32Array
 @onready var tile_layout_option_button: OptionButton = $GridContainer/TileLayoutOptionButton
 @onready var tile_offset_axis_button: OptionButton = $GridContainer/TileOffsetAxisButton
 @onready var audio_file_dialog := $AudioFileDialog as FileDialog
+@onready var reference_position_slider: ValueSliderV2 = $GridContainer/ReferencePositionSlider
+@onready var reference_scale_slider := $GridContainer/ReferenceScaleSlider as ValueSlider
+@onready var reference_file_dialog := $ReferenceFileDialog as FileDialog
 @onready var place_only_confirmation_dialog: ConfirmationDialog = $PlaceOnlyConfirmationDialog
 @onready
 var export_tileset_confirmation_dialog: ConfirmationDialog = $ExportTilesetConfirmationDialog
@@ -30,6 +33,11 @@ func _ready() -> void:
 	for dialog_child in audio_file_dialog.find_children("", "Window", true, false):
 		if dialog_child is Window:
 			dialog_child.always_on_top = audio_file_dialog.always_on_top
+	reference_file_dialog.use_native_dialog = Global.use_native_file_dialogs
+	var image_filters := PackedStringArray()
+	for image_type in Global.SUPPORTED_IMAGE_TYPES:
+		image_filters.append("*." + image_type)
+	reference_file_dialog.filters = image_filters
 
 
 func _on_visibility_changed() -> void:
@@ -54,6 +62,10 @@ func _on_visibility_changed() -> void:
 		get_tree().set_group(&"VisualLayers", "visible", first_layer is not AudioLayer)
 		get_tree().set_group(&"TilemapLayers", "visible", first_layer is LayerTileMap)
 		get_tree().set_group(&"AudioLayers", "visible", first_layer is AudioLayer)
+		get_tree().set_group(&"ReferenceLayers", "visible", first_layer is ReferenceLayer)
+		if first_layer is ReferenceLayer:
+			reference_position_slider.set_value_no_signal(Vector2(first_layer.image_position))
+			reference_scale_slider.set_value_no_signal(first_layer.image_scale * 100.0)
 		var place_only_tilemap: bool = first_layer is LayerTileMap and first_layer.place_only_mode
 		place_only_mode_check_button.disabled = place_only_tilemap
 		get_tree().set_group(&"TilemapLayersPlaceOnly", "visible", place_only_tilemap)
@@ -306,6 +318,65 @@ func _on_audio_file_dialog_file_selected(path: String) -> void:
 		var layer := Global.current_project.layers[layer_index]
 		if layer is AudioLayer:
 			layer.audio = audio_stream
+
+
+func _on_reference_image_button_pressed() -> void:
+	reference_file_dialog.popup_centered_clamped()
+
+
+func _on_reference_file_dialog_file_selected(path: String) -> void:
+	var image := Image.new()
+	var err := image.load(path)
+	if err != OK:
+		Global.popup_error(tr("Can't load file '%s'.\nError code: %s") % [path, str(err)])
+		return
+	image.convert(Image.FORMAT_RGBA8)
+	_change_reference_layers("Change Reference Image", {"image": image}, true)
+
+
+func _on_reference_fit_button_pressed() -> void:
+	_change_reference_layers("Fit Reference To Canvas", {}, true)
+
+
+func _on_reference_position_slider_value_changed(value: Vector2) -> void:
+	_change_reference_layers("Move Reference", {"image_position": Vector2i(value)})
+
+
+func _on_reference_scale_slider_value_changed(value: float) -> void:
+	_change_reference_layers("Scale Reference", {"image_scale": value / 100.0})
+
+
+## Sets [param properties] on the selected reference layers as one undoable action.
+## When [param fit_to_canvas] is [code]true[/code], the image is also fitted and centered.
+func _change_reference_layers(
+	action_name: String, properties: Dictionary, fit_to_canvas := false
+) -> void:
+	if layer_indices.size() == 0:
+		return
+	var project := Global.current_project
+	project.undo_redo.create_action(action_name, UndoRedo.MERGE_ENDS)
+	for layer_index in layer_indices:
+		var layer := project.layers[layer_index]
+		if layer is not ReferenceLayer:
+			continue
+		var new_values := properties.duplicate()
+		var new_image: Image = new_values.get("image", layer.image)
+		if fit_to_canvas and is_instance_valid(new_image):
+			new_values["image_scale"] = layer.get_fit_scale(new_image)
+			new_values["image_position"] = layer.get_centered_position(
+				new_image, new_values["image_scale"]
+			)
+		for property in new_values:
+			project.undo_redo.add_do_property(layer, property, new_values[property])
+			project.undo_redo.add_undo_property(layer, property, layer.get(property))
+		if fit_to_canvas and is_instance_valid(new_image):
+			reference_position_slider.set_value_no_signal(Vector2(new_values["image_position"]))
+			reference_scale_slider.set_value_no_signal(new_values["image_scale"] * 100.0)
+	project.undo_redo.add_do_property(Global.canvas, "update_all_layers", true)
+	project.undo_redo.add_undo_property(Global.canvas, "update_all_layers", true)
+	project.undo_redo.add_do_method(Global.undo_or_redo.bind(false))
+	project.undo_redo.add_undo_method(Global.undo_or_redo.bind(true))
+	project.undo_redo.commit_action()
 
 
 func _on_place_only_mode_check_button_toggled(toggled_on: bool) -> void:

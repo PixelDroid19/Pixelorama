@@ -14,7 +14,11 @@ func _init(_project: Project, _name := "") -> void:
 
 
 ## Blends all of the images of children layer of the group layer into a single image.
-func blend_children(frame: Frame, animate_params := true, apply_effects := true) -> Image:
+## Blends the children of the group. Reference layers are only included when
+## [param show_references] is [code]true[/code], which only the canvas does.
+func blend_children(
+	frame: Frame, animate_params := true, apply_effects := true, show_references := false
+) -> Image:
 	var image := ImageExtended.create_custom(
 		project.size.x, project.size.y, false, project.get_image_format(), project.is_indexed()
 	)
@@ -37,7 +41,8 @@ func blend_children(frame: Frame, animate_params := true, apply_effects := true)
 				metadata_image,
 				current_metadata_index,
 				animate_params,
-				apply_effects
+				apply_effects,
+				show_references
 			)
 			# NOTE: incrementation of current_metadata_index is done internally in
 			# _blend_child_group(), so we don't have to use current_metadata_index += 1 here
@@ -50,7 +55,8 @@ func blend_children(frame: Frame, animate_params := true, apply_effects := true)
 				metadata_image,
 				current_metadata_index,
 				animate_params,
-				apply_effects
+				apply_effects,
+				show_references
 			)
 			current_metadata_index += 1
 
@@ -93,14 +99,17 @@ func _include_child_in_blending(
 	metadata_image: Image,
 	i: int,
 	animate_params: bool,
-	apply_effects: bool
+	apply_effects: bool,
+	show_references: bool
 ) -> void:
 	var cel := frame.cels[layer.index]
 	if DisplayServer.get_name() == "headless":
 		DrawingAlgos.blend_layers_headless(image, project, layer, cel, Vector2i.ZERO)
 	else:
 		var cel_image: Image
-		if apply_effects:
+		if show_references and layer is ReferenceLayer:
+			cel_image = (layer as ReferenceLayer).get_canvas_image()
+		elif apply_effects:
 			cel_image = layer.display_effects(cel, animate_params)
 			if layer.use_cel_image_for_effects:
 				cel_image = project.crop_image_to_project_size(cel_image, cel.offset)
@@ -124,7 +133,8 @@ func _blend_child_group(
 	metadata_image: Image,
 	i: int,
 	animate_params: bool,
-	apply_effects: bool
+	apply_effects: bool,
+	show_references: bool
 ) -> int:
 	var new_i := i
 	var blend_rect := Rect2i(Vector2i.ZERO, project.size)
@@ -142,7 +152,8 @@ func _blend_child_group(
 					metadata_image,
 					new_i,
 					animate_params,
-					apply_effects
+					apply_effects,
+					show_references
 				)
 			else:
 				metadata_image.crop(metadata_image.get_width() + 1, metadata_image.get_height())
@@ -154,11 +165,14 @@ func _blend_child_group(
 					metadata_image,
 					new_i,
 					animate_params,
-					apply_effects
+					apply_effects,
+					show_references
 				)
 				new_i += 1
 	else:
-		var blended_children := (layer as GroupLayer).blend_children(frame)
+		var blended_children := (layer as GroupLayer).blend_children(
+			frame, true, true, show_references
+		)
 		if DisplayServer.get_name() == "headless":
 			image.blend_rect(blended_children, blend_rect, Vector2i.ZERO)
 		else:

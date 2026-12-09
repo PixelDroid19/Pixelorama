@@ -474,7 +474,7 @@ func _calculate_layers_to_export(project := Global.current_project) -> Array[Bas
 	var export_profile := project.export_profile
 	for i in project.layers.size():
 		var layer := project.layers[i]
-		if layer is GroupLayer or layer is AudioLayer:
+		if layer is GroupLayer or layer is AudioLayer or layer is ReferenceLayer:
 			continue
 		var include := false
 		match export_profile.export_layers:

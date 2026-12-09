@@ -618,6 +618,16 @@ func save_pxo_file(path: String, autosave: bool, project := Global.current_proje
 			zip_packer.start_file(audio_path)
 			zip_packer.write_file(tmp_wav.get_buffer(tmp_wav.get_length()))
 			zip_packer.close_file()
+	# Every reference layer keeps its number in the file name, even without an image,
+	# because loading counts the reference layers in the same order.
+	var reference_layers := project.layers.filter(func(layer): return layer is ReferenceLayer)
+	for i in reference_layers.size():
+		var reference_image: Image = reference_layers[i].image
+		if not is_instance_valid(reference_image):
+			continue
+		zip_packer.start_file("reference_layers/%s" % i)
+		zip_packer.write_file(reference_image.save_png_to_buffer())
+		zip_packer.close_file()
 	zip_packer.close()
 
 	if temp_path != path:

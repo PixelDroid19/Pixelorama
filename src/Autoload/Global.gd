@@ -41,7 +41,7 @@ signal dynamics_changed
 signal zen_mode_toggled
 #endregion
 
-enum LayerTypes { PIXEL, GROUP, THREE_D, TILEMAP, AUDIO }
+enum LayerTypes { PIXEL, GROUP, THREE_D, TILEMAP, AUDIO, REFERENCE }
 enum GridTypes { CARTESIAN, ISOMETRIC, HEXAGONAL_POINTY_TOP, HEXAGONAL_FLAT_TOP }
 enum ButtonSize { SMALL, BIG }
 enum MeasurementMode { NONE, DISPLAY_RECT, MOVE }

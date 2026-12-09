@@ -3602,6 +3602,34 @@ msgstr ""
 msgid "Reference Viewer"
 msgstr ""
 
+msgid "Add Reference Layer"
+msgstr ""
+
+#. Default name of a new reference layer, followed by a number.
+msgid "Reference"
+msgstr ""
+
+msgid "Image:"
+msgstr ""
+
+msgid "Fit to canvas"
+msgstr ""
+
+msgid "Scale the image down to fit in the canvas, and center it"
+msgstr ""
+
+msgid "Change Reference Image"
+msgstr ""
+
+msgid "Fit Reference To Canvas"
+msgstr ""
+
+msgid "Move Reference"
+msgstr ""
+
+msgid "Scale Reference"
+msgstr ""
+
 msgid "Open image"
 msgstr ""
 

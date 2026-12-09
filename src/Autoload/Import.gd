@@ -311,6 +311,11 @@ func copy_frames_to_current_project(
 					Global.LayerTypes.AUDIO:
 						l = AudioLayer.new(project)
 						l.audio = from_layer.audio
+					Global.LayerTypes.REFERENCE:
+						l = ReferenceLayer.new(project)
+						l.image = from_layer.image
+						l.image_position = from_layer.image_position
+						l.image_scale = from_layer.image_scale
 				if l == null:  # Ignore copying this layer if it isn't supported
 					continue
 				var cels := []

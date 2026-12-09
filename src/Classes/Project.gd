@@ -412,6 +412,7 @@ func deserialize(
 	if dict.has("frames") and dict.has("layers"):
 		var layers_3d_count := 0
 		var audio_layers := 0
+		var reference_layers := 0
 		for saved_layer in dict.layers:
 			match int(saved_layer.get("type", Global.LayerTypes.PIXEL)):
 				Global.LayerTypes.PIXEL:
@@ -465,6 +466,20 @@ func deserialize(
 						layer.audio = stream
 					layers.append(layer)
 					audio_layers += 1
+				Global.LayerTypes.REFERENCE:
+					var layer := ReferenceLayer.new(self)
+					var image_path := "reference_layers/%s" % reference_layers
+					if zip_reader.file_exists(image_path):
+						var reference_image := Image.new()
+						var err := reference_image.load_png_from_buffer(
+							zip_reader.read_file(image_path)
+						)
+						if err == OK:
+							layer.image = reference_image
+						else:
+							printerr("Could not load the image of reference layer %s" % image_path)
+					layers.append(layer)
+					reference_layers += 1
 
 		var frame_i := 0
 		for frame in dict.frames:
@@ -509,6 +524,8 @@ func deserialize(
 						cels.append(new_cel)
 					Global.LayerTypes.AUDIO:
 						cels.append(AudioCel.new())
+					Global.LayerTypes.REFERENCE:
+						cels.append(ReferenceCel.new())
 				cel["pxo_version"] = pxo_version
 				cels[cel_i].deserialize(cel)
 				if cels[cel_i] is CelTileMap and pxo_version < 8:
@@ -767,10 +784,10 @@ func find_first_drawable_cel(frame := frames[current_frame]) -> BaseCel:
 	var result: BaseCel
 	var cel := frame.cels[0]
 	var i := 0
-	while (cel is GroupCel or cel is AudioCel) and i < layers.size():
+	while (cel is GroupCel or cel is AudioCel or cel is ReferenceCel) and i < layers.size():
 		cel = frame.cels[i]
 		i += 1
-	if cel is not GroupCel and cel is not AudioCel:
+	if cel is not GroupCel and cel is not AudioCel and cel is not ReferenceCel:
 		result = cel
 	return result
 

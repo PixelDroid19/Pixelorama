@@ -122,11 +122,19 @@ func camera_zoom(project := Global.current_project) -> void:
 	Global.transparent_checker.update_rect()
 
 
-static func get_canvas_cel_image(cel: BaseCel, layer: BaseLayer, image: Image) -> void:
+## Puts in [param image] what the canvas shows for [param cel]. Reference layers are only
+## included when [param show_references] is [code]true[/code].
+static func get_canvas_cel_image(
+	cel: BaseCel, layer: BaseLayer, image: Image, show_references := true
+) -> void:
 	var project := layer.project
-	if layer.is_blender():
+	if show_references and layer is ReferenceLayer:
+		image.copy_from((layer as ReferenceLayer).get_canvas_image())
+	elif layer.is_blender():
 		var frame := project.frames[project.current_frame]
-		var blended: Image = layer.blend_children(frame, false, Global.display_layer_effects)
+		var blended: Image = layer.blend_children(
+			frame, false, Global.display_layer_effects, show_references
+		)
 		image.copy_from(blended)
 	else:
 		if Global.display_layer_effects:

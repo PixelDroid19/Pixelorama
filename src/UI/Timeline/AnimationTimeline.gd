@@ -77,6 +77,7 @@ var global_layer_expand := true
 @onready var loop_animation_button := %LoopAnim as BaseButton
 @onready var timeline_settings := $TimelineSettings as Popup
 @onready var new_tile_map_layer_dialog := $NewTileMapLayerDialog as ConfirmationDialog
+@onready var reference_layer_file_dialog := $ReferenceLayerFileDialog as FileDialog
 @onready var drag_highlight := $DragHighlight as ColorRect
 
 
@@ -90,6 +91,11 @@ func _ready() -> void:
 	cel_size_slider.max_value = max_cel_size
 	cel_size = loaded_cel_size
 	add_layer_list.get_popup().id_pressed.connect(on_add_layer_list_id_pressed)
+	reference_layer_file_dialog.use_native_dialog = Global.use_native_file_dialogs
+	var image_filters := PackedStringArray()
+	for image_type in Global.SUPPORTED_IMAGE_TYPES:
+		image_filters.append("*." + image_type)
+	reference_layer_file_dialog.filters = image_filters
 	frame_scroll_bar.value_changed.connect(_frame_scroll_changed)
 	animation_timer.wait_time = 1 / Global.current_project.fps
 	fps_spinbox.value = Global.current_project.fps
@@ -1004,6 +1010,9 @@ func _on_add_layer_pressed() -> void:
 func on_add_layer_list_id_pressed(id: int) -> void:
 	if id == Global.LayerTypes.TILEMAP:
 		new_tile_map_layer_dialog.popup_centered_clamped()
+	elif id == Global.LayerTypes.REFERENCE:
+		reference_layer_file_dialog.popup_centered_clamped()
+		Global.dialog_open(true, true)
 	else:
 		var project := Global.current_project
 		var layer: BaseLayer
@@ -1018,6 +1027,25 @@ func on_add_layer_list_id_pressed(id: int) -> void:
 			Global.LayerTypes.AUDIO:
 				layer = AudioLayer.new(project)
 		add_layer(layer, project)
+
+
+func _on_reference_layer_file_dialog_file_selected(path: String) -> void:
+	var image := Image.new()
+	var err := image.load(path)
+	if err != OK:
+		Global.popup_error(tr("Can't load file '%s'.\nError code: %s") % [path, str(err)])
+		return
+	image.convert(Image.FORMAT_RGBA8)
+	var project := Global.current_project
+	var layer := ReferenceLayer.new(project, path.get_file().get_basename())
+	layer.image = image
+	layer.fit_image_to_canvas()
+	add_layer(layer, project)
+
+
+func _on_reference_layer_file_dialog_visibility_changed() -> void:
+	if not reference_layer_file_dialog.visible:
+		Global.dialog_open(false, true)
 
 
 func add_layer(layer: BaseLayer, project: Project) -> void:
@@ -1074,6 +1102,8 @@ func _on_CloneLayer_pressed() -> void:
 			cl_layer = src_layer.get_script().new(project)
 			if src_layer is AudioLayer:
 				cl_layer.audio = src_layer.audio
+			elif src_layer is ReferenceLayer:
+				cl_layer.image = src_layer.image
 		cl_layer.project = project
 		cl_layer.index = src_layer.index
 		var src_layer_data: Dictionary = src_layer.serialize()
@@ -1225,6 +1255,13 @@ func change_layer_order(up: bool) -> void:
 	project.undo_redo.commit_action()
 
 
+func _has_ancestor_in(layer: BaseLayer, indices: PackedInt32Array) -> bool:
+	for ancestor in layer.get_ancestors():
+		if indices.has(ancestor.index):
+			return true
+	return false
+
+
 func _on_MergeDownLayer_pressed() -> void:
 	var project := Global.current_project
 	var indices := [project.current_layer - 1, project.current_layer]
@@ -1273,6 +1310,12 @@ func flatten_layers(
 				layer_parent = layer_parent.parent
 			if not layer.is_visible_in_hierarchy() and should_remove:
 				indices.remove_at(i)
+	# Reference layers are not part of the art, so flattening keeps them as they are,
+	# unless they are inside a group that is flattened too.
+	for i in range(indices.size() - 1, -1, -1):
+		var layer := project.layers[indices[i]]
+		if layer is ReferenceLayer and not _has_ancestor_in(layer, indices):
+			indices.remove_at(i)
 	if indices.size() == 0:
 		return
 	var bottom_layer := project.layers[indices[0]]
@@ -1594,10 +1637,12 @@ func _toggle_layer_buttons() -> void:
 			project.current_layer == child_count
 			or layer is GroupLayer
 			or layer is AudioLayer
+			or layer is ReferenceLayer
 			or is_place_only_tilemap
 			or below_layer is GroupLayer
 			or below_layer is Layer3D
 			or below_layer is AudioLayer
+			or below_layer is ReferenceLayer
 		)
 	)
 

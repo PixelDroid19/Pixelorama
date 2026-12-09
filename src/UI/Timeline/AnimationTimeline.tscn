@@ -243,7 +243,7 @@ offset_left = -22.0
 offset_top = -10.0
 offset_bottom = 10.0
 mouse_default_cursor_shape = 2
-item_count = 5
+item_count = 6
 popup/item_0/text = "Add Pixel Layer"
 popup/item_0/id = 0
 popup/item_1/text = "Add Group Layer"
@@ -254,6 +254,8 @@ popup/item_3/text = "Add Tilemap Layer"
 popup/item_3/id = 3
 popup/item_4/text = "Add Audio Layer"
 popup/item_4/id = 4
+popup/item_5/text = "Add Reference Layer"
+popup/item_5/id = 5
 
 [node name="TextureRect" type="TextureRect" parent="TimelineContainer/TimelineButtons/LayerTools/MarginContainer/LayerSettingsContainer/LayerButtons/AddLayer/AddLayerList" unique_id=2065861651]
 layout_mode = 0
@@ -1133,6 +1135,13 @@ text = "Color mode"
 
 [node name="NewTileMapLayerDialog" parent="." unique_id=1437009536 instance=ExtResource("29_t0mtf")]
 
+[node name="ReferenceLayerFileDialog" type="FileDialog" parent="." groups=["FileDialogs"]]
+title = "Open a File"
+size = Vector2i(558, 300)
+ok_button_text = "Open"
+file_mode = 0
+access = 2
+
 [node name="DragHighlight" type="ColorRect" parent="." unique_id=1509617810]
 visible = false
 z_index = 2
@@ -1186,3 +1195,5 @@ color = Color(0, 0.741176, 1, 0.501961)
 [connection signal="item_selected" from="TimelineSettings/MarginContainer/VBoxContainer/OnionSkinningOptionsContainer/FuturePlacement" to="." method="_on_FuturePlacement_item_selected"]
 [connection signal="value_changed" from="TimelineSettings/MarginContainer/VBoxContainer/OnionSkinningOptionsContainer/OnionSkinningOpacity" to="." method="_on_onion_skinning_opacity_value_changed"]
 [connection signal="toggled" from="TimelineSettings/MarginContainer/VBoxContainer/BlueRedMode" to="." method="_on_BlueRedMode_toggled"]
+[connection signal="file_selected" from="ReferenceLayerFileDialog" to="." method="_on_reference_layer_file_dialog_file_selected"]
+[connection signal="visibility_changed" from="ReferenceLayerFileDialog" to="." method="_on_reference_layer_file_dialog_visibility_changed"]
