@@ -131,15 +131,17 @@ func set_layer_metadata_image(
 		image.set_pixel(index, 2, Color.RED)
 	else:
 		image.set_pixel(index, 2, Color.BLACK)
-	if layer.is_blended_by_ancestor():
-		# Store a small red value as a way to indicate that this layer should be skipped
-		# Used for layers such as child layers of a group, so that the group layer itself can
-		# successfully be used as a clipping mask with the layer below it.
-		image.set_pixel(index, 2, Color(0.2, 0.0, 0.0, 0.0))
-	# Reference layers are not part of the art, so a clipping mask above one clips to the
-	# layer below it instead. Otherwise the canvas would clip to the reference image and the
-	# export, where the reference is empty, would not.
-	if layer is ReferenceLayer:
+	# Store a small red value, in the row the shader reads, for the layers that a clipping mask
+	# above them should skip. Child layers left out because their group blends them, so that
+	# the group layer itself can be used as a clipping mask with the layer below it. When
+	# their own group is being blended they are included, so their clipping masks still work.
+	# Reference layers are not part of the art, so a clipping mask above one clips to the layer
+	# below it instead. Otherwise the canvas would clip to the reference image and the export,
+	# where the reference is empty, would not.
+	var skip_as_clipping_base := layer is ReferenceLayer
+	if layer.is_blended_by_ancestor() and not include:
+		skip_as_clipping_base = true
+	if skip_as_clipping_base:
 		image.set_pixel(index, 3, Color(0.2, 0.0, 0.0, 0.0))
 	else:
 		image.set_pixel(index, 3, Color.BLACK)
