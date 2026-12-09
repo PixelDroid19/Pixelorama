@@ -59,6 +59,11 @@ func _input(event: InputEvent) -> void:
 	if !ri:
 		return
 
+	# Escape outside of a transform lets go of the reference, so the tools draw again.
+	if event.is_action_pressed("cancel_reference_transform") and not dragging:
+		Global.current_project.set_reference_image_index(-1)
+		return
+
 	# Check if want to cancel the reference transform
 	if event.is_action_pressed("cancel_reference_transform") and dragging:
 		ri.position = og_pos

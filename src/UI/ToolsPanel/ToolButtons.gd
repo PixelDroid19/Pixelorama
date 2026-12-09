@@ -25,6 +25,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				# Shortcut for right button (with Alt)
 				Tools.assign_tool(t.name, MOUSE_BUTTON_RIGHT)
 				Tools.prev_tool_names[MOUSE_BUTTON_RIGHT] = ""
+				_deselect_reference_image()
 				return
 		var left_tool_shortcut := "left_" + t.shortcut + "_tool"
 		if InputMap.has_action(left_tool_shortcut):
@@ -32,6 +33,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				# Shortcut for left button
 				Tools.assign_tool(t.name, MOUSE_BUTTON_LEFT)
 				Tools.prev_tool_names[MOUSE_BUTTON_LEFT] = ""
+				_deselect_reference_image()
 				return
 
 		var quick_tool_shortcut := "quick_" + t.shortcut + "_tool"
@@ -44,6 +46,13 @@ func _unhandled_input(event: InputEvent) -> void:
 				Tools.quick_assign_tool_revert(MOUSE_BUTTON_RIGHT)
 				Tools.quick_assign_tool_revert(MOUSE_BUTTON_LEFT)
 				return
+
+
+## While a reference image is selected, the left mouse button transforms it instead of drawing.
+## Picking a tool with its shortcut means the user wants to draw, so let go of the reference.
+func _deselect_reference_image() -> void:
+	if Global.current_project.reference_index > -1:
+		Global.current_project.set_reference_image_index(-1)
 
 
 func _on_tool_pressed(tool_pressed: BaseButton) -> void:
