@@ -130,10 +130,13 @@ static func get_canvas_cel_image(
 	var project := layer.project
 	if show_references and layer is ReferenceLayer:
 		image.copy_from((layer as ReferenceLayer).get_canvas_image())
-	elif layer.is_blender():
+	elif layer.is_blender() or layer.needs_image_for_clipping():
 		var frame := project.frames[project.current_frame]
+		# The image of a pass through group is never drawn, only clipped to, so as in the
+		# export it leaves the reference layers out.
+		var with_references := show_references and layer.is_blender()
 		var blended: Image = layer.blend_children(
-			frame, false, Global.display_layer_effects, show_references
+			frame, false, Global.display_layer_effects, with_references
 		)
 		image.copy_from(blended)
 	else:
@@ -232,10 +235,19 @@ func draw_layers(force_recreate := false) -> void:
 				if layer != parent_layer:
 					# True when the layer has parents. In that case, update its top-most parent.
 					_update_texture_array_layer(project, parent_layer, Image.new(), true)
+				_update_clipping_base_ancestors(project, layer)
 			layer_metadata_texture.update(layer_metadata_image)
 
 	mandatory_update_layers = []
 	update_all_layers = false
+
+
+## Updates the pass through groups that contain [param layer] and that a clipping mask clips to,
+## since their image is blended from their children.
+func _update_clipping_base_ancestors(project: Project, layer: BaseLayer) -> void:
+	for ancestor in layer.get_ancestors():
+		if ancestor.needs_image_for_clipping():
+			_update_texture_array_layer(project, ancestor, Image.new(), true)
 
 
 func _update_texture_array_layer(

@@ -85,7 +85,7 @@ func blend_layers(
 			if include:
 				blend_layers_headless(image, project, layer, cel, origin)
 		else:
-			if layer.is_blender():
+			if layer.is_blender() or layer.needs_image_for_clipping():
 				var cel_image := (layer as GroupLayer).blend_children(frame)
 				textures.append(cel_image)
 			else:
@@ -120,8 +120,10 @@ func set_layer_metadata_image(
 ) -> void:
 	# Store the blend mode.
 	image.set_pixel(index, 0, Color(layer.blend_mode / 255.0, 0.0, 0.0, 0.0))
-	# Store the opacity.
-	if layer.is_visible_in_hierarchy() and include:
+	# Store the opacity. A pass through group draws its children one by one, so its own image,
+	# if any, is only there for a clipping mask to clip to.
+	var is_pass_through_group := layer is GroupLayer and not layer.is_blender()
+	if layer.is_visible_in_hierarchy() and include and not is_pass_through_group:
 		var opacity := cel.get_final_opacity(layer, anim_opacity)
 		image.set_pixel(index, 1, Color(opacity, 0.0, 0.0, 0.0))
 	else:

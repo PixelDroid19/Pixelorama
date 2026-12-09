@@ -117,7 +117,7 @@ func blend_layers(
 				include = false
 		var cel := frame.cels[ordered_index]
 		var cel_image: Image
-		if layer.is_blender():
+		if layer.is_blender() or layer.needs_image_for_clipping():
 			cel_image = (layer as GroupLayer).blend_children(frame)
 		else:
 			cel_image = layer.display_effects(cel)

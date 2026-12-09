@@ -169,6 +169,18 @@ func _blend_child_group(
 					show_references
 				)
 				new_i += 1
+		if layer.needs_image_for_clipping():
+			# Not drawn, only clipped to by the clipping mask above the group.
+			metadata_image.crop(metadata_image.get_width() + 1, metadata_image.get_height())
+			var clipping_base := (layer as GroupLayer).blend_children(
+				frame, animate_params, apply_effects
+			)
+			textures.append(clipping_base)
+			_cache_texture_data.append(clipping_base.get_data())
+			DrawingAlgos.set_layer_metadata_image(
+				layer, cel, metadata_image, new_i, true, animate_params
+			)
+			new_i += 1
 	else:
 		var blended_children := (layer as GroupLayer).blend_children(
 			frame, true, true, show_references
@@ -218,3 +230,20 @@ func accepts_child(_layer: BaseLayer) -> bool:
 
 func is_blender() -> bool:
 	return blend_mode != BlendModes.PASS_THROUGH
+
+
+## Returns [code]true[/code] when the group is in pass through mode and the next layer above it
+## in its parent, leaving reference layers aside, is a clipping mask. Such a group draws its
+## children one by one and has no image of its own, so its children are only blended into one
+## for the clipping mask to clip to.
+func needs_image_for_clipping() -> bool:
+	if is_blender():
+		return false
+	for i in range(index + 1, project.layers.size()):
+		var layer := project.layers[i]
+		if layer == parent:
+			return false
+		if layer.parent != parent or layer is ReferenceLayer:
+			continue
+		return layer.clipping_mask
+	return false

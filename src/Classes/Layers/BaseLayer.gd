@@ -545,3 +545,9 @@ func instantiate_layer_button() -> Node:
 ## blend mode is set to something else rather than [enum BlendModes.PASS_THROUGH].
 func is_blender() -> bool:
 	return false
+
+
+## Returns [code]true[/code] if the layer needs an image of its own that is never drawn, only
+## clipped to by the clipping mask above it. See [method GroupLayer.needs_image_for_clipping].
+func needs_image_for_clipping() -> bool:
+	return false
