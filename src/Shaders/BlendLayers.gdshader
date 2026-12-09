@@ -185,8 +185,9 @@ float border_trim(vec4 color, vec2 uv) {
 }
 
 
+// Returns -1 when every layer below should be skipped, so there is nothing to clip to.
 int find_previous_opaque_layer(int index) {
-	for (int i = index - 1; i > 0; i--) {
+	for (int i = index - 1; i >= 0; i--) {
 		float clipping_mask = texelFetch(metadata, ivec2(i, 3), 0).r;
 		// If the red value is ~0.2, it means that it should be skipped.
 		// Otherwise, return the index.
@@ -194,7 +195,7 @@ int find_previous_opaque_layer(int index) {
 			return i;
 		}
 	}
-	return 0;
+	return -1;
 }
 
 
@@ -215,7 +216,8 @@ void fragment() {
 		float current_opacity = texelFetch(metadata, ivec2(i, 1), 0).r;
 		vec2 uv = UV;
 		vec4 layer_color = texture(layers, vec3(uv, float(i)));
-		vec4 prev_layer_color = texture(layers, vec3(UV, float(clipping_i)));
+		vec4 prev_layer_color = texture(layers, vec3(UV, float(max(clipping_i, 0))));
+		prev_layer_color.a *= step(0.0, float(clipping_i));
 		float clipping_mask = texelFetch(metadata, ivec2(i, 2), 0).r;
 		layer_color.a *= prev_layer_color.a * step(0.5, clipping_mask) + 1.0 * step(clipping_mask, 0.5);
 		layer_color.a = border_trim(layer_color, uv);

@@ -136,6 +136,13 @@ func set_layer_metadata_image(
 		# Used for layers such as child layers of a group, so that the group layer itself can
 		# successfully be used as a clipping mask with the layer below it.
 		image.set_pixel(index, 2, Color(0.2, 0.0, 0.0, 0.0))
+	# Reference layers are not part of the art, so a clipping mask above one clips to the
+	# layer below it instead. Otherwise the canvas would clip to the reference image and the
+	# export, where the reference is empty, would not.
+	if layer is ReferenceLayer:
+		image.set_pixel(index, 3, Color(0.2, 0.0, 0.0, 0.0))
+	else:
+		image.set_pixel(index, 3, Color.BLACK)
 
 
 func blend_layers_headless(
