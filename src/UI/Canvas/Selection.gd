@@ -199,13 +199,29 @@ func commit_undo(action: String, undo_data_tmp: Dictionary) -> void:
 		print("No undo data found!")
 		return
 	var project := Global.current_project
+	var used_tilesets: Array[TileSetCustom] = []
 	if Tools.is_placing_tiles() and not is_pasting:
 		for cel in undo_data_tmp:
 			if cel is CelTileMap:
 				(cel as CelTileMap).re_index_all_cells(true)
 	else:
-		project.update_tilemaps(undo_data_tmp, TileSetPanel.TileEditingMode.AUTO)
+		used_tilesets = project.update_tilemaps(undo_data_tmp, TileSetPanel.TileEditingMode.AUTO)
 	var redo_data := get_undo_data(undo_data_tmp["undo_image"])
+	# Refreshing the texture of every cel is slow in large projects with many frames, so only the
+	# cels that change are refreshed: none when only the selection changes, and only the current
+	# cel when it is the only selected one.
+	var cels_change: bool = undo_data_tmp["undo_image"]
+	var frame := -1
+	var layer := -1
+	if Global.animation_timeline.animation_timer.is_stopped() and project.selected_cels.size() == 1:
+		frame = project.current_frame
+		if project.get_current_cel() is not GroupCel:
+			layer = project.current_layer
+	# Tilemap layers that share a tileset with the changed cels change too, even if not selected.
+	var layers_to_update := PackedInt32Array()
+	for l in project.layers:
+		if l is LayerTileMap and l.tileset in used_tilesets:
+			layers_to_update.append(l.index)
 	project.undo_redo.create_action(action)
 	project.deserialize_cel_undo_data(redo_data, undo_data_tmp)
 	project.undo_redo.add_do_property(project, "selection_offset", redo_data["outline_offset"])
@@ -214,9 +230,15 @@ func commit_undo(action: String, undo_data_tmp: Dictionary) -> void:
 		project, "selection_offset", undo_data_tmp["outline_offset"]
 	)
 
-	project.undo_redo.add_do_method(Global.undo_or_redo.bind(false))
+	project.undo_redo.add_do_property(Global.canvas, "mandatory_update_layers", layers_to_update)
+	project.undo_redo.add_undo_property(Global.canvas, "mandatory_update_layers", layers_to_update)
+	project.undo_redo.add_do_method(
+		Global.undo_or_redo.bind(false, frame, layer, project, cels_change)
+	)
 	project.undo_redo.add_do_method(project.selection_map_changed)
-	project.undo_redo.add_undo_method(Global.undo_or_redo.bind(true))
+	project.undo_redo.add_undo_method(
+		Global.undo_or_redo.bind(true, frame, layer, project, cels_change)
+	)
 	project.undo_redo.add_undo_method(project.selection_map_changed)
 	project.undo_redo.commit_action()
 

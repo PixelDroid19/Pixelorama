@@ -1300,8 +1300,14 @@ func general_redo(project := current_project) -> void:
 ## [param frame_index] and [param layer_index] are there for optimization. if the undo or redo
 ## happens only in one cel then the cel's frame and layer should be passed to [param frame_index]
 ## and [param layer_index] respectively, otherwise the entire timeline will be refreshed.
+## [param update_cel_textures] is false when the action changes no cel, for example when it only
+## changes the selection, so that no cel texture is refreshed.
 func undo_or_redo(
-	undo: bool, frame_index := -1, layer_index := -1, project := current_project
+	undo: bool,
+	frame_index := -1,
+	layer_index := -1,
+	project := current_project,
+	update_cel_textures := true
 ) -> void:
 	if undo:
 		general_undo(project)
@@ -1309,17 +1315,20 @@ func undo_or_redo(
 		general_redo(project)
 	var action_name := project.undo_redo.get_current_action_name()
 	if (
-		action_name
-		in [
-			"Draw",
-			"Draw Shape",
-			"Select",
-			"Move Selection",
-			"Scale",
-			"Merge Layer",
-			"Link Cel",
-			"Unlink Cel"
-		]
+		update_cel_textures
+		and (
+			action_name
+			in [
+				"Draw",
+				"Draw Shape",
+				"Select",
+				"Move Selection",
+				"Scale",
+				"Merge Layer",
+				"Link Cel",
+				"Unlink Cel"
+			]
+		)
 	):
 		if layer_index > -1 and frame_index > -1:
 			var cel := project.frames[frame_index].cels[layer_index]
