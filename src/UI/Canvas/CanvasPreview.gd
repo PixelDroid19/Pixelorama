@@ -66,22 +66,27 @@ func _draw() -> void:
 
 func _draw_layers() -> void:
 	var project := Global.current_project
-	var current_frame := project.frames[frame_index]
-	var current_cels := current_frame.cels
+	var frame := project.frames[frame_index]
+	# Cels can have their own z-index, so the layers are ordered for the shown frame, and the
+	# order of the current frame is restored afterwards.
+	var previous_ordered_layers: Array[int] = project.ordered_layers
+	project.order_layers(frame_index)
 	var textures: Array[Image] = []
 	# Nx4 texture, where N is the number of layers and the first row are the blend modes,
 	# the second are the opacities, the third are the origins and the fourth are the
 	# clipping mask booleans.
 	var metadata_image := Image.create(project.layers.size(), 4, false, Image.FORMAT_R8)
-	# Draw current frame layers
-	for i in project.ordered_layers:
-		var cel := current_cels[i]
-		var layer := project.layers[i]
+	# Draw the layers of the shown frame as the canvas does.
+	for i in project.layers.size():
+		var layer := project.layers[project.ordered_layers[i]]
+		var cel := frame.cels[layer.index]
 		var cel_image := Image.new()
-		# The preview shows the art without reference layers, as it is exported.
-		Canvas.get_canvas_cel_image(cel, layer, cel_image, false)
+		Canvas.get_canvas_cel_image(cel, layer, cel_image, frame)
 		textures.append(cel_image)
-		DrawingAlgos.set_layer_metadata_image(layer, cel, metadata_image, i)
+		# A layer that its group blends is already in the image of the group.
+		var include := not layer.is_blended_by_ancestor()
+		DrawingAlgos.set_layer_metadata_image(layer, cel, metadata_image, i, include)
+	project.ordered_layers = previous_ordered_layers
 	var texture_array := Texture2DArray.new()
 	texture_array.create_from_images(textures)
 	material.set_shader_parameter("layers", texture_array)

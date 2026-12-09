@@ -122,21 +122,18 @@ func camera_zoom(project := Global.current_project) -> void:
 	Global.transparent_checker.update_rect()
 
 
-## Puts in [param image] what the canvas shows for [param cel]. Reference layers are only
-## included when [param show_references] is [code]true[/code].
+## Puts in [param image] what the canvas shows for [param cel], which is in [param frame].
 static func get_canvas_cel_image(
-	cel: BaseCel, layer: BaseLayer, image: Image, show_references := true
+	cel: BaseCel, layer: BaseLayer, image: Image, frame: Frame
 ) -> void:
 	var project := layer.project
-	if show_references and layer is ReferenceLayer:
+	if layer is ReferenceLayer:
 		image.copy_from((layer as ReferenceLayer).get_canvas_image())
 	elif layer.is_blender() or layer.needs_image_for_clipping():
-		var frame := project.frames[project.current_frame]
 		# The image of a pass through group is never drawn, only clipped to, so as in the
 		# export it leaves the reference layers out.
-		var with_references := show_references and layer.is_blender()
 		var blended: Image = layer.blend_children(
-			frame, false, Global.display_layer_effects, with_references
+			frame, false, Global.display_layer_effects, layer.is_blender()
 		)
 		image.copy_from(blended)
 	else:
@@ -165,7 +162,7 @@ func update_texture(
 			return
 		var layer := project.layers[layer_i].get_blender_ancestor()
 		var cel_image := Image.new()
-		get_canvas_cel_image(current_cel, layer, cel_image)
+		get_canvas_cel_image(current_cel, layer, cel_image, project.frames[frame_i])
 		var l_tx_size := Vector2i(layer_texture_array.get_width(), layer_texture_array.get_height())
 		if cel_image.get_size() == l_tx_size:
 			layer_texture_array.update_layer(cel_image, project.ordered_layers.find(layer.index))
@@ -254,9 +251,10 @@ func _update_texture_array_layer(
 	project: Project, layer: BaseLayer, cel_image: Image, update_layer: bool
 ) -> void:
 	var ordered_index := project.ordered_layers.find(layer.index)
-	var cel := project.frames[project.current_frame].cels[layer.index]
+	var frame := project.frames[project.current_frame]
+	var cel := frame.cels[layer.index]
 	var include := true
-	get_canvas_cel_image(cel, layer, cel_image)
+	get_canvas_cel_image(cel, layer, cel_image, frame)
 	if layer.is_blended_by_ancestor():
 		include = false
 	if update_layer:
