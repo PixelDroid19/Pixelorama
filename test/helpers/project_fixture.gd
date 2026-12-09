@@ -82,3 +82,71 @@ static func canvas_mismatches(project: Project) -> Array:
 			if texture_image == null or texture_image.get_data() != cel.get_image().get_data():
 				mismatches.append("texture of cel %d,%d is stale" % [frame_index, layer_index])
 	return mismatches
+
+
+## Gets the editor ready for tests that look at the window or send input to it: the window has the
+## size of a desktop window, the dialogs of the first start are closed and nothing is paused.
+static func prepare_window() -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	tree.root.size = Vector2i(1600, 900)
+	for window: Window in Global.control.find_children("*", "Window", true, false):
+		if window.visible:
+			window.hide()
+	Global.dialog_open(false)
+	Global.pause_when_unfocused = false
+	tree.paused = false
+	await frames()
+
+
+static func redraw_canvas() -> void:
+	Global.canvas.update_all_layers = true
+	Global.canvas.queue_redraw()
+	await frames(4)
+
+
+## The image of a frame as it is exported.
+static func export_image(project: Project, frame := -1) -> Image:
+	if frame == -1:
+		frame = project.current_frame
+	var image := Image.create(project.size.x, project.size.y, false, Image.FORMAT_RGBA8)
+	DrawingAlgos.blend_layers(image, project.frames[frame], Vector2i.ZERO, project)
+	return image
+
+
+## A reference layer that shows a red 32x32 square at (16, 16).
+static func red_reference(project: Project) -> ReferenceLayer:
+	var red := Image.create(32, 32, false, Image.FORMAT_RGBA8)
+	red.fill(Color.RED)
+	var layer := ReferenceLayer.new(project, "ref")
+	layer.image = red
+	layer.image_scale = 1.0
+	layer.image_position = Vector2i(16, 16)
+	return layer
+
+
+## Converts a pixel position of the canvas to a position in the window.
+static func canvas_to_window(point: Vector2) -> Vector2:
+	var viewport := Global.canvas.get_viewport() as SubViewport
+	var container := viewport.get_parent() as SubViewportContainer
+	var in_viewport: Vector2 = Global.canvas.get_global_transform_with_canvas() * point
+	var in_root := (
+		container.get_global_transform_with_canvas() * (in_viewport / container.stretch_shrink)
+	)
+	return (Engine.get_main_loop() as SceneTree).root.get_final_transform() * in_root
+
+
+## Returns the colours that the window shows at the canvas pixels [param points].
+static func screen_colors(points: Array) -> Array:
+	await frames(8)
+	var shot := (Engine.get_main_loop() as SceneTree).root.get_texture().get_image()
+	return points.map(
+		func(point: Vector2) -> Color: return shot.get_pixelv(Vector2i(canvas_to_window(point)))
+	)
+
+
+static func color_text(color: Color) -> String:
+	return "(%.2f, %.2f, %.2f, %.2f)" % [color.r, color.g, color.b, color.a]
+
+
+static func colors_text(colors: Array) -> Array:
+	return colors.map(color_text)

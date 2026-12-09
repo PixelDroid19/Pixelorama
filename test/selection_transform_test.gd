@@ -49,12 +49,9 @@ func test_move_selected_content(
 	_confirm(confirm_with)
 	await Fixture.frames(5)
 	_assert_state("after confirming with " + confirm_with)
-	# Only the selection outline moves in the outline case. Moving content while a group is
-	# selected moves nothing (an open issue), so its content is not checked.
-	var check_content := layer_case != "group"
+	# Only the selection outline moves in the outline case.
 	var moved_x := START_X if layer_case == "outline" else MOVED_X
-	if check_content:
-		assert_array(_red_columns(moved_cel)).is_equal([moved_x])
+	assert_array(_red_columns(moved_cel)).is_equal([moved_x])
 
 	if layer_case == "linked":
 		# The linked cel of another frame, with another layer selected.
@@ -66,13 +63,11 @@ func test_move_selected_content(
 	project.undo_redo.undo()
 	await Fixture.frames(5)
 	_assert_state("after undo")
-	if check_content:
-		assert_array(_red_columns(moved_cel)).is_equal([START_X])
+	assert_array(_red_columns(moved_cel)).is_equal([START_X])
 	project.undo_redo.redo()
 	await Fixture.frames(5)
 	_assert_state("after redo")
-	if check_content:
-		assert_array(_red_columns(moved_cel)).is_equal([moved_x])
+	assert_array(_red_columns(moved_cel)).is_equal([moved_x])
 
 	Global.canvas.selection.select_all()
 	await Fixture.frames()
@@ -80,6 +75,25 @@ func test_move_selected_content(
 	project.undo_redo.undo()
 	await Fixture.frames()
 	_assert_state("after undoing select all")
+
+
+## While the content of a selected layer or group moves, the canvas shows it where it goes.
+func test_moving_content_shows_it_on_its_way(
+	layer_case: String, test_parameters := [["pixel"], ["group"]]
+) -> void:
+	await Fixture.prepare_window()
+	Global.camera.fit_to_frame(project.size)
+	await _start_moving(layer_case, true)
+
+	var shown: Color = (await Fixture.screen_colors([Vector2(MOVED_X + 0.5, 10.5)]))[0]
+	# The moving content is drawn see-through over the canvas, so it is reddish, not red.
+	(
+		assert_bool(shown.r - shown.g > 0.3 and shown.r - shown.b > 0.3)
+		. override_failure_message(
+			"the red content is not shown on its way: %s" % Fixture.color_text(shown)
+		)
+		. is_true()
+	)
 
 
 ## The canvas stays in agreement with the cels when the move is not confirmed (a tool switch keeps
@@ -90,6 +104,7 @@ func test_canvas_follows_pending_or_unselected_moves(
 	select_cel: bool,
 	test_parameters := [
 		["pixel", "tool", true],
+		["group", "tool", true],
 		["clip", "confirm", false],
 		["ptclip", "confirm", false],
 		["tilemap", "confirm", false],
@@ -133,7 +148,9 @@ func _start_moving(layer_case: String, select_cel: bool) -> BaseCel:
 		selection.transformation_handles.begin_transform()
 	selection.transformation_handles.move_transform(MOVE)
 	await Fixture.frames()
-	return project.frames[project.current_frame].cels[target]
+	# A selected group moves the content of its child.
+	var moved_layer := 1 if layer_case == "group" else target
+	return project.frames[project.current_frame].cels[moved_layer]
 
 
 ## Adds the layers of [param layer_case] and returns the index of the layer whose content moves.
