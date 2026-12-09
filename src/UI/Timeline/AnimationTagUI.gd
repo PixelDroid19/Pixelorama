@@ -15,9 +15,34 @@ func _ready() -> void:
 	if not is_instance_valid(tag):
 		return
 	$Button.text = tag.name
-	$Button.modulate = tag.color
+	_paint_name_button(tag.color)
 	line_2d.default_color = tag.color
 	update_position_and_size()
+
+
+## The name is written in black or white over the tag's color, whichever contrasts more,
+## so it stays readable with any tag color and any theme.
+func _paint_name_button(color: Color) -> void:
+	var button := $Button as Button
+	var style := StyleBoxFlat.new()
+	style.bg_color = color
+	style.set_corner_radius_all(3)
+	style.set_content_margin_all(2)
+	style.content_margin_left = 6
+	style.content_margin_right = 6
+	var hover_style := style.duplicate() as StyleBoxFlat
+	hover_style.bg_color = (
+		color.lightened(0.2) if color.get_luminance() < 0.5 else color.darkened(0.2)
+	)
+	button.add_theme_stylebox_override(&"normal", style)
+	button.add_theme_stylebox_override(&"hover", hover_style)
+	button.add_theme_stylebox_override(&"pressed", hover_style)
+	button.add_theme_stylebox_override(&"hover_pressed", hover_style)
+	var text_color := Color.BLACK if color.get_luminance() > 0.5 else Color.WHITE
+	for font_color in [
+		&"font_color", &"font_hover_color", &"font_pressed_color", &"font_focus_color"
+	]:
+		button.add_theme_color_override(font_color, text_color)
 
 
 func update_position_and_size(from_tag := tag) -> void:

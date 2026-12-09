@@ -26,17 +26,12 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -18.5
-offset_top = -16.0
-offset_right = 18.5
-offset_bottom = 16.0
 grow_horizontal = 2
 grow_vertical = 2
 size_flags_horizontal = 4
 size_flags_vertical = 3
 mouse_default_cursor_shape = 2
 text = "Idle"
-flat = true
 
 [node name="ResizeFrom" type="Button" parent="." unique_id=1343822366]
 modulate = Color(1, 1, 1, 0)
