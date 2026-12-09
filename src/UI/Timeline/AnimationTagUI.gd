@@ -15,6 +15,7 @@ func _ready() -> void:
 	if not is_instance_valid(tag):
 		return
 	$Button.text = tag.name
+	$Button.tooltip_text = tag.name
 	_paint_name_button(tag.color)
 	line_2d.default_color = tag.color
 	update_position_and_size()
@@ -28,8 +29,8 @@ func _paint_name_button(color: Color) -> void:
 	style.bg_color = color
 	style.set_corner_radius_all(3)
 	style.set_content_margin_all(2)
-	style.content_margin_left = 6
-	style.content_margin_right = 6
+	style.content_margin_left = 3
+	style.content_margin_right = 3
 	var hover_style := style.duplicate() as StyleBoxFlat
 	hover_style.bg_color = (
 		color.lightened(0.2) if color.get_luminance() < 0.5 else color.darkened(0.2)
