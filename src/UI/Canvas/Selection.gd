@@ -233,12 +233,13 @@ func commit_undo(action: String, undo_data_tmp: Dictionary) -> void:
 
 
 ## Calls [method Global.undo_or_redo] so that it refreshes only the texture of
-## [param changed_cel], or of every cel when it is null. The position of the cel is looked up
-## here and not when the action is committed, because a transformation can be confirmed, and
+## [param changed_cel], or of every cel when it is null or linked, since a linked cel shares its
+## image with cels of other frames that may be the ones shown. The position of the cel is looked
+## up here and not when the action is committed, because a transformation can be confirmed, and
 ## so committed, while frames or layers are being added or removed.
 func _undo_or_redo(undo: bool, project: Project, changed_cel: BaseCel, cels_change: bool) -> void:
 	var cel_position := Vector2i(-1, -1)
-	if changed_cel != null:
+	if changed_cel != null and changed_cel.link_set == null:
 		cel_position = _find_cel_position(project, changed_cel)
 	Global.undo_or_redo(undo, cel_position.x, cel_position.y, project, cels_change)
 
