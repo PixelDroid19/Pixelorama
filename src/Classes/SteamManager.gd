@@ -50,8 +50,10 @@ static func execute_outside_runtime(
 ) -> int:
 	# gdlint:ignore = max-line-length
 	# https://gitlab.steamos.cloud/steamrt/steam-runtime-tools/-/blob/main/docs/slr-for-game-developers.md#running-commands-outside-the-container
-	var complete_arguments: PackedStringArray = ["--alongside-steam", "--host", "-c"]
-	complete_arguments.append("%s %s" % [path, " ".join(arguments)])
+	# Pass the command after "--" so every argument reaches it as is. The "-c" option would run
+	# it through a shell, which splits arguments that contain spaces, such as file paths.
+	var complete_arguments: PackedStringArray = ["--alongside-steam", "--host", "--", path]
+	complete_arguments.append_array(arguments)
 	return OS.execute(
 		"steam-runtime-launch-client", complete_arguments, output, read_stderr, open_console
 	)
