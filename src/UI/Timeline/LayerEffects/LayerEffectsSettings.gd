@@ -100,6 +100,9 @@ func _on_cel_switched() -> void:
 				_add_effect_node(layer, effect)
 
 	current_layer = layer
+	# Reference layers are never drawn with effects, so effects cannot be added to them.
+	effect_list.disabled = layer is ReferenceLayer
+	enabled_button.disabled = layer is ReferenceLayer
 
 	for i in layer.effects.size():
 		var effect := layer.effects[i]
