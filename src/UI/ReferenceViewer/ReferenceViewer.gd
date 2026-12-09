@@ -13,6 +13,9 @@ var zoom := 1.0
 var image_position := Vector2.ZERO
 var _is_panning := false
 var _picking_button := MOUSE_BUTTON_NONE
+## While true, the image is fitted again whenever the panel changes size, e.g. when it is
+## shown for the first time after being hidden at startup. Zooming or panning turns it off.
+var _keeps_fitting := false
 
 @onready var view: Control = %View
 @onready var hint_label: Label = %HintLabel
@@ -27,6 +30,8 @@ func _ready() -> void:
 	open_dialog.filters = filters
 	view.draw.connect(_on_view_draw)
 	view.gui_input.connect(_on_view_gui_input)
+	view.resized.connect(_fit_if_kept)
+	view.visibility_changed.connect(_fit_if_kept)
 	var path: String = Global.config_cache.get_value("reference_viewer", "image_path", "")
 	if not path.is_empty() and FileAccess.file_exists(path):
 		load_image.call_deferred(path)
@@ -49,6 +54,9 @@ func load_image(path: String) -> void:
 func fit_image() -> void:
 	if not is_instance_valid(texture):
 		return
+	_keeps_fitting = true
+	if not view.is_visible_in_tree() or not view.get_rect().has_area():
+		return
 	var image_size := Vector2(image.get_size())
 	zoom = clampf(minf(view.size.x / image_size.x, view.size.y / image_size.y), MIN_ZOOM, MAX_ZOOM)
 	image_position = ((view.size - image_size * zoom) / 2.0).floor()
@@ -63,6 +71,11 @@ func get_image_pixel(view_position: Vector2) -> Vector2i:
 	if not Rect2i(Vector2i.ZERO, image.get_size()).has_point(pixel):
 		return Vector2i(-1, -1)
 	return pixel
+
+
+func _fit_if_kept() -> void:
+	if _keeps_fitting:
+		fit_image()
 
 
 func _on_view_draw() -> void:
@@ -81,6 +94,7 @@ func _on_view_gui_input(event: InputEvent) -> void:
 		_handle_mouse_button(event)
 	elif event is InputEventMouseMotion:
 		if _is_panning:
+			_keeps_fitting = false
 			image_position += event.relative
 			view.queue_redraw()
 		elif _picking_button != MOUSE_BUTTON_NONE:
@@ -88,6 +102,7 @@ func _on_view_gui_input(event: InputEvent) -> void:
 	elif event is InputEventMagnifyGesture:
 		_zoom_at(event.position, zoom * event.factor)
 	elif event is InputEventPanGesture:
+		_keeps_fitting = false
 		image_position -= event.delta * 10.0
 		view.queue_redraw()
 	else:
@@ -116,6 +131,7 @@ func _handle_mouse_button(event: InputEventMouseButton) -> void:
 func _zoom_at(view_position: Vector2, new_zoom: float) -> void:
 	if not is_instance_valid(texture):
 		return
+	_keeps_fitting = false
 	new_zoom = clampf(new_zoom, MIN_ZOOM, MAX_ZOOM)
 	# Keep the image pixel under the cursor in place.
 	image_position = view_position - (view_position - image_position) * (new_zoom / zoom)
