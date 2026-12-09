@@ -52,10 +52,14 @@ text = "Mode:"
 [node name="Modes" type="OptionButton" parent="." index="4" unique_id=1993262786]
 layout_mode = 2
 mouse_default_cursor_shape = 2
+clip_text = true
+fit_to_longest_item = false
 
 [node name="Algorithm" type="OptionButton" parent="." index="5" unique_id=915163476]
 layout_mode = 2
 mouse_default_cursor_shape = 2
+clip_text = true
+fit_to_longest_item = false
 
 [node name="PositionLabel" type="Label" parent="." index="6" unique_id=1872947077]
 layout_mode = 2
